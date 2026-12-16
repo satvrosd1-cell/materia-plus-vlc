@@ -1,0 +1,6 @@
+engine/obj/
+engine/lib/
+engine/build/
+engine/*.dll
+engine/*.log
+*.vlt

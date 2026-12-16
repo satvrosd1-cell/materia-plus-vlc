@@ -1,0 +1,1972 @@
+diff -ruN skins2.orig/commands/cmd_dialogs.hpp skins2/commands/cmd_dialogs.hpp
+--- skins2.orig/commands/cmd_dialogs.hpp	2026-12-16 15:21:52.876136000 +0200
++++ skins2/commands/cmd_dialogs.hpp	2026-12-16 16:28:31.495958000 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -28,6 +31,7 @@
+ #include "cmd_generic.hpp"
+ #include "../src/dialogs.hpp"
+ #include "cmd_change_skin.hpp"
++#include "../src/os_factory.hpp"
+ 
+ #include <vlc_interface.h>
+ 
+@@ -41,6 +45,7 @@
+     {                                                           \
+         Dialogs *dlg = Dialogs::instance( getIntf() );          \
+         if( dlg ) dlg->c;                                       \
++        OSFactory::instance( getIntf() )->raiseNewDialogs();    \
+     }                                                           \
+     virtual std::string getType() const { return #a" dialog"; }      \
+ };
+diff -ruN skins2.orig/commands/cmd_input.cpp skins2/commands/cmd_input.cpp
+--- skins2.orig/commands/cmd_input.cpp	2026-12-16 15:21:52.915490500 +0200
++++ skins2/commands/cmd_input.cpp	2026-12-16 16:28:31.496497900 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -26,6 +29,7 @@
+ #include "cmd_dialogs.hpp"
+ #include <vlc_input.h>
+ #include <vlc_playlist.h>
++#include "../utils/var_bool.hpp"
+ 
+ void CmdPlay::execute()
+ {
+@@ -96,3 +100,32 @@
+     playlist_VolumeDown( getPL(), 1, NULL );
+ }
+ 
++
++
++void CmdSeek::execute()
++{
++    input_thread_t *pInput = playlist_CurrentInput( getPL() );
++    if( pInput )
++    {
++        var_SetInteger( pInput, "time-offset",
++                        (int64_t)m_seconds * CLOCK_FREQ );
++        vlc_object_release( pInput );
++    }
++}
++
++
++void CmdHotkey::execute()
++{
++    var_SetInteger( getIntf()->obj.libvlc, "key-action", m_actionId );
++}
++
++
++void CmdSetUserVar::execute()
++{
++    switch( m_mode )
++    {
++        case kSet:    m_rVar.set( true ); break;
++        case kUnset:  m_rVar.set( false ); break;
++        case kToggle: m_rVar.set( !m_rVar.get() ); break;
++    }
++}
+diff -ruN skins2.orig/commands/cmd_input.hpp skins2/commands/cmd_input.hpp
+--- skins2.orig/commands/cmd_input.hpp	2026-12-16 15:21:52.873438300 +0200
++++ skins2/commands/cmd_input.hpp	2026-12-16 16:28:31.497010900 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -37,5 +40,47 @@
+ DEFINE_COMMAND( VolumeUp, "volume up" )
+ DEFINE_COMMAND( VolumeDown, "volume down" )
+ 
++/// Seek relative to the current position (in seconds, may be negative)
++class CmdSeek: public CmdGeneric
++{
++public:
++    CmdSeek( intf_thread_t *pIntf, int seconds ):
++        CmdGeneric( pIntf ), m_seconds( seconds ) { }
++    virtual ~CmdSeek() { }
++    virtual void execute();
++    virtual std::string getType() const { return "seek"; }
++private:
++    int m_seconds;
++};
++
++/// Trigger a VLC hotkey action (e.g. "jump+short", "audio-track")
++class CmdHotkey: public CmdGeneric
++{
++public:
++    CmdHotkey( intf_thread_t *pIntf, int actionId ):
++        CmdGeneric( pIntf ), m_actionId( actionId ) { }
++    virtual ~CmdHotkey() { }
++    virtual void execute();
++    virtual std::string getType() const { return "hotkey"; }
++private:
++    int m_actionId;
++};
++
++class VarBoolImpl;
++/// Set / unset / toggle a skin-defined boolean variable
++class CmdSetUserVar: public CmdGeneric
++{
++public:
++    enum Mode_t { kSet, kUnset, kToggle };
++    CmdSetUserVar( intf_thread_t *pIntf, VarBoolImpl &rVar, Mode_t mode ):
++        CmdGeneric( pIntf ), m_rVar( rVar ), m_mode( mode ) { }
++    virtual ~CmdSetUserVar() { }
++    virtual void execute();
++    virtual std::string getType() const { return "set user var"; }
++private:
++    VarBoolImpl &m_rVar;
++    Mode_t m_mode;
++};
++
+ 
+ #endif
+diff -ruN skins2.orig/controls/ctrl_button.hpp skins2/controls/ctrl_button.hpp
+--- skins2.orig/controls/ctrl_button.hpp	2026-12-16 15:21:52.920138000 +0200
++++ skins2/controls/ctrl_button.hpp	2026-12-16 16:28:31.498020600 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -37,6 +40,9 @@
+ class CtrlButton: public CtrlGeneric, public Observer<AnimBitmap>
+ {
+ public:
++    /// Command executed on click
++    CmdGeneric &getCommand() const { return m_rCommand; }
++
+     /// Create a button with 3 images
+     CtrlButton( intf_thread_t *pIntf, const GenericBitmap &rBmpUp,
+                 const GenericBitmap &rBmpOver, const GenericBitmap &rBmpDown,
+diff -ruN skins2.orig/controls/ctrl_generic.hpp skins2/controls/ctrl_generic.hpp
+--- skins2.orig/controls/ctrl_generic.hpp	2026-12-16 15:21:52.951294800 +0200
++++ skins2/controls/ctrl_generic.hpp	2026-12-16 16:28:31.498020600 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -90,6 +93,10 @@
+     /// Get the type of control (custom RTTI)
+     virtual std::string getType() const { return ""; }
+ 
++    /// Window / layout holding this control (public accessors)
++    TopWindow *getOwnerWindow() const { return getWindow(); }
++    GenericLayout *getOwnerLayout() const { return m_pLayout; }
++
+ protected:
+     // If pVisible is NULL, the control is always visible
+     CtrlGeneric( intf_thread_t *pIntf, const UString &rHelp,
+diff -ruN skins2.orig/controls/ctrl_image.cpp skins2/controls/ctrl_image.cpp
+--- skins2.orig/controls/ctrl_image.cpp	2026-12-16 15:21:52.954288800 +0200
++++ skins2/controls/ctrl_image.cpp	2026-12-16 16:28:31.499580400 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -31,6 +34,9 @@
+ #include "../src/scaled_bitmap.hpp"
+ #include "../src/art_manager.hpp"
+ #include "../utils/position.hpp"
++#include "../src/os_timer.hpp"
++#include "../src/top_window.hpp"
++#include "../parser/interpreter.hpp"
+ 
+ 
+ CtrlImage::CtrlImage( intf_thread_t *pIntf, GenericBitmap &rBitmap,
+@@ -39,7 +45,9 @@
+     CtrlFlat( pIntf, rHelp, pVisible ),
+     m_pBitmap( &rBitmap ), m_pOriginalBitmap( &rBitmap ),
+     m_rCommand( rCommand ), m_resizeMethod( resizeMethod ), m_art( art ),
+-    m_x( 0 ), m_y( 0 )
++    m_x( 0 ), m_y( 0 ),
++    m_pHoverVar( NULL ), m_hovering( false ), m_outsideTicks( 0 ),
++    m_pHoverTimer( NULL ), m_pClickCommand( NULL ), m_cmdHoverCheck( this )
+ {
+     if( m_art )
+     {
+@@ -71,6 +79,11 @@
+ 
+ CtrlImage::~CtrlImage()
+ {
++    if( m_pHoverTimer )
++    {
++        m_pHoverTimer->stop();
++        delete m_pHoverTimer;
++    }
+     delete m_pImage;
+ 
+     if( m_art )
+@@ -94,6 +107,12 @@
+         CmdDlgHideVideoPopupMenu( getIntf() ).execute();
+         CmdDlgHideAudioPopupMenu( getIntf() ).execute();
+         CmdDlgHideMiscPopupMenu( getIntf() ).execute();
++        if( m_pClickCommand )
++            m_pClickCommand->execute();
++    }
++    else if( rEvent.getAsString() == "enter" )
++    {
++        hoverEnter();
+     }
+     else if( rEvent.getAsString() == "mouse:left:dblclick:none" )
+     {
+@@ -279,3 +298,83 @@
+ }
+ 
+ 
++
++
++// ---- hover tracking -------------------------------------------------------
++// skins2 has no hover actions; images with a "hover" variable set it to true
++// while the mouse is over them. A timer polls the cursor, so moving between
++// images sharing a variable (icon -> popup) keeps it set, with a short grace.
++
++#define HOVER_POLL_MS 50
++#define HOVER_GRACE_TICKS 7
++
++void CtrlImage::setHoverVar( VarUserBool *pVar )
++{
++    m_pHoverVar = pVar;
++    if( pVar && !m_pHoverTimer )
++    {
++        // Poll continuously: the cursor may reach this area through a
++        // control lying on top of the image (no "enter" event for us then)
++        m_pHoverTimer = OSFactory::instance( getIntf() )
++                            ->createOSTimer( m_cmdHoverCheck );
++        m_pHoverTimer->start( HOVER_POLL_MS, false );
++    }
++}
++
++
++bool CtrlImage::cursorInside() const
++{
++    TopWindow *pWin = getWindow();
++    const Position *pPos = getPosition();
++    if( !pWin || !pPos || !isVisible() || !pWin->getVisibleVar().get() )
++        return false;
++    int x, y;
++    OSFactory::instance( getIntf() )->getMousePos( x, y );
++    x -= pWin->getLeft() + pPos->getLeft();
++    y -= pWin->getTop() + pPos->getTop();
++    return x >= 0 && y >= 0 && x < pPos->getWidth() && y < pPos->getHeight();
++}
++
++
++void CtrlImage::hoverEnter()
++{
++    if( !m_pHoverVar )
++        return;
++    m_outsideTicks = 0;
++    if( !m_hovering )
++    {
++        m_hovering = true;
++        m_pHoverVar->hoverCount++;
++        if( !m_pHoverVar->get() )
++            m_pHoverVar->set( true );
++    }
++}
++
++
++void CtrlImage::hoverLeave()
++{
++    if( !m_hovering )
++        return;
++    m_hovering = false;
++    if( --m_pHoverVar->hoverCount <= 0 )
++    {
++        m_pHoverVar->hoverCount = 0;
++        if( m_pHoverVar->get() )
++            m_pHoverVar->set( false );
++    }
++}
++
++
++void CtrlImage::CmdHoverCheck::execute()
++{
++    CtrlImage *p = m_pParent;
++    if( p->cursorInside() )
++    {
++        p->hoverEnter();
++        return;
++    }
++    if( !p->m_hovering )
++        return;
++    if( ++p->m_outsideTicks >= HOVER_GRACE_TICKS )
++        p->hoverLeave();
++}
+diff -ruN skins2.orig/controls/ctrl_image.hpp skins2/controls/ctrl_image.hpp
+--- skins2.orig/controls/ctrl_image.hpp	2026-12-16 15:21:52.942169800 +0200
++++ skins2/controls/ctrl_image.hpp	2026-12-16 16:28:31.500143000 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -33,6 +36,8 @@
+ class OSGraphics;
+ class CmdGeneric;
+ class VarString;
++class VarUserBool;
++class OSTimer;
+ 
+ 
+ /// Control image
+@@ -65,6 +70,13 @@
+     /// Get the type of control (custom RTTI)
+     virtual std::string getType() const { return "image"; }
+ 
++    /// Track mouse hovering: the variable is true while the mouse is over
++    /// this image (or any other image sharing the same variable)
++    void setHoverVar( VarUserBool *pVar );
++
++    /// Command triggered by a single click (optional)
++    void setClickCommand( CmdGeneric *pCmd ) { m_pClickCommand = pCmd; }
++
+ private:
+     /// Bitmap
+     GenericBitmap* m_pBitmap;
+@@ -85,6 +97,17 @@
+     /// Method called when the observed variable is modified
+     virtual void onUpdate( Subject<VarString> &rVariable, void* );
+ 
++    /// Hover tracking
++    VarUserBool *m_pHoverVar;
++    bool m_hovering;
++    int m_outsideTicks;
++    OSTimer *m_pHoverTimer;
++    CmdGeneric *m_pClickCommand;
++    void hoverEnter();
++    void hoverLeave();
++    bool cursorInside() const;
++    DEFINE_CALLBACK( CtrlImage, HoverCheck )
++
+ 
+ };
+ 
+diff -ruN skins2.orig/controls/ctrl_move.cpp skins2/controls/ctrl_move.cpp
+--- skins2.orig/controls/ctrl_move.cpp	2026-12-16 15:21:52.923205600 +0200
++++ skins2/controls/ctrl_move.cpp	2026-12-16 16:28:31.500646700 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -29,6 +32,8 @@
+ #include "../src/top_window.hpp"
+ #include "../src/window_manager.hpp"
+ #include "../utils/position.hpp"
++#include "../src/top_window.hpp"
++#include <stdlib.h>
+ 
+ 
+ CtrlMove::CtrlMove( intf_thread_t *pIntf, WindowManager &rWindowManager,
+@@ -126,6 +131,36 @@
+ {
+     EvtMotion *pEvtMotion = (EvtMotion*)m_pParent->m_pEvt;
+ 
++    // Windows-like behaviour: dragging a maximized window restores it,
++    // keeping the grabbed point of the bar under the mouse cursor
++    TopWindow &rWin = m_pParent->m_rWindow;
++    if( rWin.getMaximizedVar().get() )
++    {
++        int dx = pEvtMotion->getXPos() - m_pParent->m_xPos;
++        int dy = pEvtMotion->getYPos() - m_pParent->m_yPos;
++        if( abs( dx ) < 6 && abs( dy ) < 6 )
++            return; // small jitter: maybe a double-click, keep maximized
++
++        int oldWidth = rWin.getWidth();
++        int xScreen = rWin.getLeft() + pEvtMotion->getXPos();
++        int yScreen = rWin.getTop() + pEvtMotion->getYPos();
++
++        m_pParent->m_rWindowManager.stopMove();
++        m_pParent->m_rWindowManager.unmaximize( rWin );
++
++        int newWidth = rWin.getWidth();
++        if( oldWidth > 0 && newWidth < oldWidth )
++            m_pParent->m_xPos = m_pParent->m_xPos * newWidth / oldWidth;
++        if( m_pParent->m_xPos >= newWidth )
++            m_pParent->m_xPos = newWidth / 2;
++
++        m_pParent->m_rWindowManager.startMove( rWin );
++        m_pParent->m_rWindowManager.move( rWin,
++                                          xScreen - m_pParent->m_xPos,
++                                          yScreen - m_pParent->m_yPos );
++        return;
++    }
++
+     int xNewLeft = pEvtMotion->getXPos() - m_pParent->m_xPos +
+                    m_pParent->m_rWindow.getLeft();
+     int yNewTop = pEvtMotion->getYPos() - m_pParent->m_yPos +
+diff -ruN skins2.orig/controls/ctrl_text.cpp skins2/controls/ctrl_text.cpp
+--- skins2.orig/controls/ctrl_text.cpp	2026-12-16 15:21:52.935864500 +0200
++++ skins2/controls/ctrl_text.cpp	2026-12-16 16:28:31.501693600 +0200
+@@ -8,6 +8,9 @@
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *          Erwan Tulou      <erwan10 At videolan Dot org<
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -122,6 +125,10 @@
+ 
+ bool CtrlText::mouseOver( int x, int y ) const
+ {
++    // Static (non-scrolling) text is click-through, so it never blocks
++    // the control underneath it (e.g. a title over a "move" bar)
++    if( m_scrollMode == kNone )
++        return false;
+     if( !m_pFocus->get() )
+         return false;
+ 
+diff -ruN skins2.orig/parser/builder.cpp skins2/parser/builder.cpp
+--- skins2.orig/parser/builder.cpp	2026-12-16 15:21:53.021874900 +0200
++++ skins2/parser/builder.cpp	2026-12-16 16:28:31.502773000 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -400,6 +403,15 @@
+                        rData.m_visible );
+     }
+     m_pTheme->m_windows[rData.m_id] = TopWindowPtr( pWin );
++
++    if( !rData.m_showIf.empty() )
++    {
++        Interpreter *pInterpreter = Interpreter::instance( getIntf() );
++        VarBool *pVar = pInterpreter->getVarBool( rData.m_showIf, m_pTheme );
++        if( pVar )
++            pWin->setAttachedPopup( pVar, rData.m_attachTo,
++                                    rData.m_attachX, rData.m_attachY );
++    }
+ }
+ 
+ 
+@@ -655,6 +667,22 @@
+         rData.m_art );
+     m_pTheme->m_controls[rData.m_id] = CtrlGenericPtr( pImage );
+ 
++    if( !rData.m_hover.empty() )
++    {
++        std::string hv = rData.m_hover;
++        if( hv.compare( 0, 5, "user." ) != 0 )
++            hv = "user." + hv;
++        pImage->setHoverVar( pInterpreter->getUserVar( hv ) );
++    }
++    if( !rData.m_click.empty() )
++    {
++        CmdGeneric *pClick = parseAction( rData.m_click );
++        if( pClick )
++            pImage->setClickCommand( pClick );
++        else
++            msg_Err( getIntf(), "invalid action: %s", rData.m_click.c_str() );
++    }
++
+     // Compute the position of the control
+     const GenericRect *pRect;
+     int width = (rData.m_width > 0) ? rData.m_width : pBmp->getWidth();
+diff -ruN skins2.orig/parser/builder_data.hpp skins2/parser/builder_data.hpp
+--- skins2.orig/parser/builder_data.hpp	2026-12-16 15:21:53.036534300 +0200
++++ skins2/parser/builder_data.hpp	2026-12-16 16:28:31.503315800 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teuliere <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -166,6 +169,10 @@
+         bool m_visible;
+         bool m_dragDrop;
+         bool m_playOnDrop;
++        std::string m_showIf;
++        std::string m_attachTo;
++        int m_attachX = 0;
++        int m_attachY = 0;
+     };
+     /// List
+     std::list<Window> m_listWindow;
+@@ -293,6 +300,8 @@
+         std::string m_windowId;
+         std::string m_layoutId;
+         std::string m_panelId;
++        std::string m_hover;
++        std::string m_click;
+     };
+     /// List
+     std::list<Image> m_listImage;
+diff -ruN skins2.orig/parser/interpreter.cpp skins2/parser/interpreter.cpp
+--- skins2.orig/parser/interpreter.cpp	2026-12-16 15:21:53.033480300 +0200
++++ skins2/parser/interpreter.cpp	2026-12-16 16:28:31.504393900 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -44,6 +47,8 @@
+ #include "../src/vlcproc.hpp"
+ 
+ #include <new>
++#include <cstdlib>
++#include <vlc_actions.h>
+ 
+ 
+ Interpreter::Interpreter( intf_thread_t *pIntf ): SkinObject( pIntf )
+@@ -152,7 +157,49 @@
+ 
+     CmdGeneric *pCommand = NULL;
+ 
+-    if( rAction.find( ";" ) != std::string::npos )
++    if( rAction.find( ";" ) == std::string::npos &&
++        rAction.compare( 0, 9, "vlc.seek(" ) == 0 &&
++        rAction[rAction.size() - 1] == ')' )
++    {
++        // vlc.seek(+10) / vlc.seek(-10): relative seek in seconds
++        std::string arg = rAction.substr( 9, rAction.size() - 10 );
++        int seconds = atoi( arg.c_str() );
++        if( seconds != 0 )
++            pCommand = new CmdSeek( getIntf(), seconds );
++    }
++    else if( rAction.find( ";" ) == std::string::npos &&
++             rAction.compare( 0, 11, "vlc.hotkey(" ) == 0 &&
++             rAction[rAction.size() - 1] == ')' )
++    {
++        // vlc.hotkey(jump+short): any VLC hotkey action, by name
++        std::string name = rAction.substr( 11, rAction.size() - 12 );
++        if( name.compare( 0, 4, "key-" ) != 0 )
++            name = "key-" + name;
++        int id = vlc_actions_get_id( name.c_str() );
++        if( id != 0 )
++            pCommand = new CmdHotkey( getIntf(), id );
++        else
++            msg_Err( getIntf(), "unknown hotkey action: %s", name.c_str() );
++    }
++    else if( rAction.find( ";" ) == std::string::npos &&
++             rAction.compare( 0, 5, "user." ) == 0 &&
++             rAction[rAction.size() - 1] == ')' )
++    {
++        // user.NAME.set() / user.NAME.unset() / user.NAME.toggle()
++        std::string::size_type dot = rAction.rfind( '.' );
++        std::string varName = rAction.substr( 0, dot );
++        std::string method = rAction.substr( dot );
++        CmdSetUserVar::Mode_t mode;
++        bool ok = true;
++        if( method == ".set()" ) mode = CmdSetUserVar::kSet;
++        else if( method == ".unset()" ) mode = CmdSetUserVar::kUnset;
++        else if( method == ".toggle()" ) mode = CmdSetUserVar::kToggle;
++        else ok = false;
++        if( ok && dot > 5 )
++            pCommand = new CmdSetUserVar( getIntf(), *getUserVar( varName ),
++                                          mode );
++    }
++    else if( rAction.find( ";" ) != std::string::npos )
+     {
+         // Several actions are defined...
+         std::list<CmdGeneric *> actionList;
+@@ -435,6 +482,10 @@
+             {
+                 varStack.push_back( pVar );
+             }
++            else if( token.compare( 0, 5, "user." ) == 0 && token.size() > 5 )
++            {
++                varStack.push_back( getUserVar( token ) );
++            }
+             else if( token.find( ".isVisible" ) != std::string::npos )
+             {
+                 int leftPos = token.find( ".isVisible" );
+@@ -538,3 +589,16 @@
+     return val.empty() ? rValue : val;
+ }
+ 
++
++
++VarUserBool *Interpreter::getUserVar( const std::string &rName )
++{
++    VarManager *pVarManager = VarManager::instance( getIntf() );
++    VarUserBool *pVar = (VarUserBool*)pVarManager->getVar( rName, "bool" );
++    if( !pVar )
++    {
++        pVar = new VarUserBool( getIntf() );
++        pVarManager->registerVar( VariablePtr( pVar ), rName );
++    }
++    return pVar;
++}
+diff -ruN skins2.orig/parser/interpreter.hpp skins2/parser/interpreter.hpp
+--- skins2.orig/parser/interpreter.hpp	2026-12-16 15:21:53.020302200 +0200
++++ skins2/parser/interpreter.hpp	2026-12-16 16:28:31.504926500 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -26,8 +29,18 @@
+ #define INTERPRETER_HPP
+ 
+ #include "../commands/cmd_generic.hpp"
++#include "../utils/var_bool.hpp"
+ #include <map>
+ 
++/// Boolean variable defined by the skin ("user.xxx"), settable by actions.
++/// hoverCount counts the hover-tracking controls currently under the mouse.
++class VarUserBool: public VarBoolImpl
++{
++public:
++    VarUserBool( intf_thread_t *pIntf ): VarBoolImpl( pIntf ), hoverCount( 0 ) { }
++    int hoverCount;
++};
++
+ class Theme;
+ class VarBool;
+ class VarList;
+@@ -66,6 +79,9 @@
+     /// Get a constant value
+     std::string getConstant( const std::string &rValue );
+ 
++    /// Get (creating it if needed) a skin-defined "user.xxx" boolean variable
++    VarUserBool *getUserVar( const std::string &rName );
++
+ private:
+     /// Map of global commands
+     std::map<std::string, CmdGenericPtr> m_commandMap;
+diff -ruN skins2.orig/parser/skin_parser.cpp skins2/parser/skin_parser.cpp
+--- skins2.orig/parser/skin_parser.cpp	2026-12-16 15:21:53.030300000 +0200
++++ skins2/parser/skin_parser.cpp	2026-12-16 16:28:31.505959500 +0200
+@@ -6,6 +6,9 @@
+  *
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -344,7 +347,9 @@
+         int y = getDimension( attr["y"], refHeight );
+         int width = getDimension( attr["width"], refWidth );
+         int height = getDimension( attr["height"], refHeight );
+-        const BuilderData::Image imageData( uniqueId( attr["id"] ),
++        DefaultAttr( attr, "hover", "" );
++        DefaultAttr( attr, "onclick", "" );
++        BuilderData::Image imageData( uniqueId( attr["id"] ),
+                 x + m_xOffset, y + m_yOffset, width, height,
+                 attr["lefttop"], attr["rightbottom"],
+                 convertBoolean( attr["xkeepratio"] ),
+@@ -353,6 +358,8 @@
+                 attr["help"], convertBoolean( attr["art"] ),
+                 m_curLayer, m_curWindowId, m_curLayoutId,
+                 m_panelStack.back() );
++        imageData.m_hover = attr["hover"];
++        imageData.m_click = attr["onclick"];
+         m_curLayer++;
+         m_pData->m_listImage.push_back( imageData );
+     }
+@@ -780,6 +787,10 @@
+         DefaultAttr( attr, "ymargin", "0" );
+         DefaultAttr( attr, "dragdrop", "true" );
+         DefaultAttr( attr, "playondrop", "true" );
++        DefaultAttr( attr, "showif", "" );
++        DefaultAttr( attr, "attachto", "" );
++        DefaultAttr( attr, "attachx", "0" );
++        DefaultAttr( attr, "attachy", "0" );
+ 
+         m_curWindowId = uniqueId( attr["id"] );
+ 
+@@ -787,7 +798,7 @@
+         getRefDimensions( refWidth, refHeight, true );
+         int x = getDimension( attr["x"], refWidth );
+         int y = getDimension( attr["y"], refHeight );
+-        const BuilderData::Window window( m_curWindowId,
++        BuilderData::Window window( m_curWindowId,
+                 x + m_xOffset, y + m_yOffset,
+                 attr["position"],
+                 attr["xoffset"], attr["yoffset"],
+@@ -795,6 +806,10 @@
+                 convertBoolean( attr["visible"] ),
+                 convertBoolean( attr["dragdrop"] ),
+                 convertBoolean( attr["playondrop"] ) );
++        window.m_showIf = attr["showif"];
++        window.m_attachTo = attr["attachto"];
++        window.m_attachX = atoi( attr["attachx"] );
++        window.m_attachY = atoi( attr["attachy"] );
+         m_pData->m_listWindow.push_back( window );
+     }
+ #undef  RequireAttr
+diff -ruN skins2.orig/src/fsc_window.cpp skins2/src/fsc_window.cpp
+--- skins2.orig/src/fsc_window.cpp	2026-12-16 15:21:53.094779800 +0200
++++ skins2/src/fsc_window.cpp	2026-12-16 16:28:31.506486200 +0200
+@@ -6,6 +6,9 @@
+  *
+  * Author: Erwan Tulou      <erwan10 at videolan Dot Org>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -101,6 +104,13 @@
+ 
+ void FscWindow::onTimerExpired()
+ {
++    // Don't fade out while one of its popups (e.g. volume) is in use
++    if( TopWindow::s_openPopups > 0 )
++    {
++        m_count = FSC_COUNT;
++        setOpacity( m_opacity );
++        return;
++    }
+     if( m_count )
+     {
+         if( m_count < FSC_COUNT - FSC_COUNT2 )
+diff -ruN skins2.orig/src/generic_window.cpp skins2/src/generic_window.cpp
+--- skins2.orig/src/generic_window.cpp	2026-12-16 15:21:53.065070500 +0200
++++ skins2/src/generic_window.cpp	2026-12-16 16:28:31.507001200 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -206,3 +209,10 @@
+     OSFactory *pOsFactory = OSFactory::instance( getIntf() );
+     pOsFactory->getMonitorInfo( *this, x, y, width, height );
+ }
++
++
++void GenericWindow::setPopupStyle()
++{
++    if( m_pOsWindow )
++        m_pOsWindow->setPopupStyle();
++}
+diff -ruN skins2.orig/src/generic_window.hpp skins2/src/generic_window.hpp
+--- skins2.orig/src/generic_window.hpp	2026-12-16 15:21:53.078294000 +0200
++++ skins2/src/generic_window.hpp	2026-12-16 16:28:31.508007800 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -118,6 +121,9 @@
+     void setParent( GenericWindow* pParent,
+                     int x = 0, int y = 0, int w = -1, int h = -1 );
+ 
++    /// Turn this window into a non-activating popup
++    void setPopupStyle();
++
+ protected:
+     /// Get the OS window
+     OSWindow *getOSWindow() const { return m_pOsWindow; }
+diff -ruN skins2.orig/src/os_factory.hpp skins2/src/os_factory.hpp
+--- skins2.orig/src/os_factory.hpp	2026-12-16 15:21:53.099475800 +0200
++++ skins2/src/os_factory.hpp	2026-12-16 16:28:31.509002000 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -133,6 +136,21 @@
+     /// Get the work area (screen area without taskbars)
+     virtual SkinsRect getWorkArea() const = 0;
+ 
++    /// Get the work area of the monitor holding the given window
++    /// A dialog of another interface (Qt) was requested: make sure it
++    /// does not open behind the skin windows
++    virtual void raiseNewDialogs() { }
++
++    /// Maximize/restore with the OS's own window state (Snap, animations).
++    /// Returns false if not supported, so skins2 emulates it.
++    virtual bool nativeMaximize( GenericWindow &rWindow, bool maximize )
++    { (void)rWindow; (void)maximize; return false; }
++
++    virtual void getMonitorWorkArea( const GenericWindow &rWindow,
++                                     int* x, int* y,
++                                     int* width, int* height ) const
++    { getMonitorInfo( rWindow, x, y, width, height ); }
++
+     /// Get the position of the mouse
+     virtual void getMousePos( int &rXPos, int &rYPos ) const = 0;
+ 
+diff -ruN skins2.orig/src/os_window.hpp skins2/src/os_window.hpp
+--- skins2.orig/src/os_window.hpp	2026-12-16 15:21:53.051289000 +0200
++++ skins2/src/os_window.hpp	2026-12-16 16:28:31.509498600 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -63,6 +66,9 @@
+     virtual void reparent( vlc_wnd_type OSHandle,
+                            int x, int y, int w, int h ) = 0;
+ 
++    /// Make the window a non-activating, always-on-top popup
++    virtual void setPopupStyle() { }
++
+     /// updateWindow (tell the OS we need to update the window)
+     virtual bool invalidateRect( int x, int y, int w, int h ) const = 0;
+ 
+diff -ruN skins2.orig/src/top_window.cpp skins2/src/top_window.cpp
+--- skins2.orig/src/top_window.cpp	2026-12-16 15:21:53.114146700 +0200
++++ skins2/src/top_window.cpp	2026-12-16 16:28:31.510014100 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -68,6 +71,9 @@
+     m_rWindowManager.registerWindow( *this );
+ 
+     // Create the "maximized" variable and register it in the manager
++    m_pPopupObserver = NULL;
++    m_pPopupVar = NULL;
++    m_popupX = m_popupY = 0;
+     m_pVarMaximized = new VarBoolImpl( pIntf );
+     VarManager::instance( pIntf )->registerVar( VariablePtr( m_pVarMaximized ) );
+ }
+@@ -75,6 +81,11 @@
+ 
+ TopWindow::~TopWindow()
+ {
++    if( m_pPopupObserver )
++    {
++        m_pPopupVar->delObserver( m_pPopupObserver );
++        delete m_pPopupObserver;
++    }
+     // Unregister from the window manager
+     m_rWindowManager.unregisterWindow( *this );
+ }
+@@ -559,3 +570,104 @@
+     m_pLastHitControl = pNewHitControl;
+ }
+ 
++
++
++void TopWindow::setAttachedPopup( VarBool *pVar, const std::string &rAttachTo,
++                                  int xOffset, int yOffset )
++{
++    if( !pVar || m_pPopupObserver )
++        return;
++    m_pPopupVar = pVar;
++    m_popupAttachTo = rAttachTo;
++    m_popupX = xOffset;
++    m_popupY = yOffset;
++    m_pPopupObserver = new PopupObserver( *this );
++    pVar->addObserver( m_pPopupObserver );
++    setPopupStyle();
++}
++
++
++int TopWindow::s_openPopups = 0;
++
++void TopWindow::updateAttachedPopup()
++{
++    if( !m_pPopupVar )
++        return;
++    if( !m_pPopupVar->get() )
++    {
++        if( m_popupOpen ) { m_popupOpen = false; s_openPopups--; }
++        hide();
++        return;
++    }
++    Theme *pTheme = getIntf()->p_sys->p_theme;
++    if( !pTheme )
++        return;
++    std::string list = m_popupAttachTo + ",";
++    std::string::size_type start = 0, comma;
++    while( ( comma = list.find( ',', start ) ) != std::string::npos )
++    {
++        std::string id = list.substr( start, comma - start );
++        start = comma + 1;
++        CtrlGeneric *pCtrl = pTheme->getControlById( id );
++        if( !pCtrl || !pCtrl->isVisible() || !pCtrl->getPosition() )
++            continue;
++        TopWindow *pWin = pCtrl->getOwnerWindow();
++        GenericLayout *pLayout = pCtrl->getOwnerLayout();
++        if( !pWin || !pLayout || !pLayout->getActiveVar().get() ||
++            !pWin->getVisibleVar().get() )
++            continue;
++        const Position *pPos = pCtrl->getPosition();
++        int x = pWin->getLeft() + pPos->getLeft() + m_popupX;
++        int y = pWin->getTop() + pPos->getTop() + m_popupY;
++        m_rWindowManager.startMove( *this );
++        m_rWindowManager.move( *this, x, y );
++        m_rWindowManager.stopMove();
++        m_rWindowManager.show( *this );
++        if( !m_popupOpen ) { m_popupOpen = true; s_openPopups++; }
++        return;
++    }
++}
++
++
++CtrlGeneric *TopWindow::hitTest( int xPos, int yPos ) const
++{
++    if( m_pActiveLayout == NULL )
++        return NULL;
++    const std::list<LayeredControl> &ctrlList =
++        m_pActiveLayout->getControlList();
++    std::list<LayeredControl>::const_reverse_iterator iter;
++    for( iter = ctrlList.rbegin(); iter != ctrlList.rend(); ++iter )
++    {
++        const Position *pos = (*iter).m_pControl->getPosition();
++        if( pos == NULL )
++            continue;
++        CtrlGeneric *pCtrl = (*iter).m_pControl;
++        if( pCtrl->isVisible() &&
++            pCtrl->mouseOver( xPos - pos->getLeft(), yPos - pos->getTop() ) )
++            return pCtrl;
++    }
++    return NULL;
++}
++
++
++void TopWindow::syncFromOS( int left, int top, int width, int height,
++                            bool zoomed )
++{
++    if( left != getLeft() || top != getTop() )
++        GenericWindow::move( left, top );
++
++    if( m_pActiveLayout && width > 0 && height > 0 &&
++        ( width != m_pActiveLayout->getWidth() ||
++          height != m_pActiveLayout->getHeight() ) )
++    {
++        m_rWindowManager.startResize( *m_pActiveLayout,
++                                      WindowManager::kResizeSE );
++        m_rWindowManager.resize( *m_pActiveLayout, width, height );
++        m_rWindowManager.stopResize();
++    }
++
++    if( m_pVarMaximized->get() != zoomed )
++        m_pVarMaximized->set( zoomed );
++
++    updateAttachedPopup();
++}
+diff -ruN skins2.orig/src/top_window.hpp skins2/src/top_window.hpp
+--- skins2.orig/src/top_window.hpp	2026-12-16 15:21:53.042352300 +0200
++++ skins2/src/top_window.hpp	2026-12-16 16:28:31.510506500 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -87,6 +90,25 @@
+     /// Get the initial visibility status
+     bool getInitialVisibility() const { return m_initialVisibility; }
+ 
++    /// Make this window a popup shown while pVar is true, positioned
++    /// relative to the first visible control of rAttachTo (comma separated
++    /// list of control ids)
++    void setAttachedPopup( VarBool *pVar, const std::string &rAttachTo,
++                           int xOffset, int yOffset );
++    /// Re-evaluate the popup visibility and position
++    void updateAttachedPopup();
++
++    /// Number of attached popups currently shown (keeps the fullscreen
++    /// controller visible while one is in use)
++    static int s_openPopups;
++
++    /// Control under a point (window coordinates), without side effects
++    CtrlGeneric *hitTest( int xPos, int yPos ) const;
++
++    /// The OS moved/resized the window (Snap, native maximize, sizing
++    /// border...): update the skin geometry to match
++    void syncFromOS( int left, int top, int width, int height, bool zoomed );
++
+ protected:
+     /// Actually show the window
+     virtual void innerShow();
+@@ -123,8 +145,24 @@
+     int m_currModifier;
+ 
+     /// Variable for the visibility of the window
++    bool m_popupOpen = false;
+     VarBoolImpl *m_pVarMaximized;
+ 
++    /// Attached popup support
++    class PopupObserver: public Observer<VarBool>
++    {
++    public:
++        PopupObserver( TopWindow &rWin ): m_rWin( rWin ) { }
++        virtual void onUpdate( Subject<VarBool> &, void * )
++        { m_rWin.updateAttachedPopup(); }
++    private:
++        TopWindow &m_rWin;
++    };
++    PopupObserver *m_pPopupObserver;
++    VarBool *m_pPopupVar;
++    std::string m_popupAttachTo;
++    int m_popupX, m_popupY;
++
+     /**
+      * Find the uppest control in the layout hit by the mouse, and send
+      * it an enter event if needed
+diff -ruN skins2.orig/src/vlcproc.cpp skins2/src/vlcproc.cpp
+--- skins2.orig/src/vlcproc.cpp	2026-12-16 15:21:53.055197300 +0200
++++ skins2/src/vlcproc.cpp	2026-12-16 16:28:31.511485700 +0200
+@@ -8,6 +8,9 @@
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *          Erwan Tulou      <erwan10@videolan.org>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -82,7 +85,7 @@
+ #define SET_VOLUME(m,v,b)     ((Volume*)(m).get())->setVolume(v,b)
+ 
+ VlcProc::VlcProc( intf_thread_t *pIntf ): SkinObject( pIntf ),
+-    m_varEqBands( pIntf ), m_pVout( NULL )
++    m_varEqBands( pIntf ), m_pVout( NULL ), m_cmdSmoothTime( this )
+ {
+     // Create and register VLC variables
+     VarManager *pVarManager = VarManager::instance( getIntf() );
+@@ -185,6 +188,12 @@
+ 
+ VlcProc::~VlcProc()
+ {
++    if( m_pSmoothTimer )
++    {
++        m_pSmoothTimer->stop();
++        delete m_pSmoothTimer;
++        m_pSmoothTimer = NULL;
++    }
+     if( m_pVout )
+     {
+         vlc_object_release( m_pVout );
+@@ -464,6 +473,16 @@
+         {
+             float pos = var_GetFloat( pInput, "position" );
+             SET_STREAMTIME( m_cVarTime, pos, false );
++            m_smoothPos = pos;
++            m_smoothDate = mdate();
++            m_smoothLength = var_GetInteger( pInput, "length" );
++            m_smoothRate = var_GetFloat( pInput, "rate" );
++            if( !m_pSmoothTimer )
++            {
++                m_pSmoothTimer = OSFactory::instance( getIntf() )
++                                     ->createOSTimer( m_cmdSmoothTime );
++                m_pSmoothTimer->start( 33, false );
++            }
+             SET_BOOL( m_cVarSeekable, pos != 0.0 );
+             break;
+         }
+@@ -809,6 +828,32 @@
+ }
+ 
+ #undef  SET_BOOL
++
++// Interpolate the playhead between VLC's position events (sent ~4x/s),
++// so the time slider moves smoothly instead of in steps.
++void VlcProc::CmdSmoothTime::execute()
++{
++    VlcProc *p = m_pParent;
++    StreamTime &rTime = p->getTimeVar();
++    if( !p->getIntf()->p_sys->p_input || p->m_smoothLength <= 0 ||
++        p->m_smoothDate == 0 ||
++        !((VarBoolImpl*)p->m_cVarPlaying.get())->get() )
++        return;
++    mtime_t now = mdate();
++    // Don't fight the user while seeking / dragging
++    if( now - rTime.m_lastUserSet < 500000 )
++        return;
++    mtime_t elapsed = now - p->m_smoothDate;
++    if( elapsed > 400000 )   // no fresh event: don't drift too far
++        elapsed = 400000;
++    float est = p->m_smoothPos +
++        (float)elapsed * p->m_smoothRate / (float)p->m_smoothLength;
++    if( est > 1.f ) est = 1.f;
++    if( est < rTime.get() && rTime.get() - est < 0.002f )
++        return;              // avoid tiny backward jitter
++    rTime.set( est, false );
++}
++
+ #undef  SET_STREAMTIME
+ #undef  SET_TEXT
+ #undef  SET_STRING
+diff -ruN skins2.orig/src/vlcproc.hpp skins2/src/vlcproc.hpp
+--- skins2.orig/src/vlcproc.hpp	2026-12-16 15:21:53.102072100 +0200
++++ skins2/src/vlcproc.hpp	2026-12-16 16:28:31.512000900 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -38,6 +41,7 @@
+ #include "../utils/var_text.hpp"
+ #include "../utils/var_string.hpp"
+ #include "../controls/ctrl_video.hpp"
++#include "../commands/cmd_generic.hpp"
+ 
+ class OSTimer;
+ class VarBool;
+@@ -124,6 +128,13 @@
+     virtual ~VlcProc();
+ 
+ private:
++    /// Smooth playhead: last real position reported by VLC
++    float m_smoothPos = 0.f;
++    int64_t m_smoothDate = 0;
++    int64_t m_smoothLength = 0;
++    float m_smoothRate = 1.f;
++    OSTimer *m_pSmoothTimer = NULL;
++    DEFINE_CALLBACK( VlcProc, SmoothTime )
+     /// Playtree variable
+     VariablePtr m_cPlaytree;
+     VariablePtr m_cVarRandom;
+diff -ruN skins2.orig/src/window_manager.cpp skins2/src/window_manager.cpp
+--- skins2.orig/src/window_manager.cpp	2026-12-16 15:21:53.066750600 +0200
++++ skins2/src/window_manager.cpp	2026-12-16 16:28:31.512887600 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -320,6 +323,8 @@
+ 
+ void WindowManager::maximize( TopWindow &rWindow )
+ {
++    if( OSFactory::instance( getIntf() )->nativeMaximize( rWindow, true ) )
++        return;
+     // Save the current position/size of the window, to be able to restore it
+     m_maximizeRect = SkinsRect( rWindow.getLeft(), rWindow.getTop(),
+                                rWindow.getLeft() + rWindow.getWidth(),
+@@ -327,7 +332,8 @@
+ 
+     // maximise the window within the current screen (multiple screens allowed)
+     int x, y, width, height;
+-    rWindow.getMonitorInfo( &x, &y, &width, &height );
++    OSFactory::instance( getIntf() )->getMonitorWorkArea( rWindow, &x, &y,
++                                                         &width, &height );
+     SkinsRect workArea(x, y, x + width, y + height);
+ 
+     // Move the window
+@@ -349,6 +355,21 @@
+ 
+ void WindowManager::unmaximize( TopWindow &rWindow )
+ {
++    if( OSFactory::instance( getIntf() )->nativeMaximize( rWindow, false ) )
++        return;
++    if( m_maximizeRect.getWidth() <= 50 && m_maximizeRect.getHeight() <= 50 )
++    {
++        // Never maximized in this session (e.g. VLC was closed while
++        // maximized): fall back to a sensible size centred in the work area
++        int x, y, width, height;
++        OSFactory::instance( getIntf() )->getMonitorWorkArea( rWindow, &x, &y,
++                                                             &width, &height );
++        int w = width * 2 / 3, h = height * 2 / 3;
++        m_maximizeRect = SkinsRect( x + (width - w) / 2, y + (height - h) / 2,
++                                    x + (width - w) / 2 + w,
++                                    y + (height - h) / 2 + h );
++    }
++
+     // Register the window to allow moving it
+ //     registerWindow( rWindow );
+ 
+diff -ruN skins2.orig/vars/time.cpp skins2/vars/time.cpp
+--- skins2.orig/vars/time.cpp	2026-12-16 15:21:53.250565200 +0200
++++ skins2/vars/time.cpp	2026-12-16 16:28:31.513433500 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -37,6 +40,8 @@
+     VarPercent::set( percentage );
+ 
+     // Avoid looping forever...
++    if( updateVLC )
++        m_lastUserSet = mdate();
+     if( updateVLC && getIntf()->p_sys->p_input )
+         var_SetFloat( getIntf()->p_sys->p_input, "position", percentage );
+ }
+diff -ruN skins2.orig/vars/time.hpp skins2/vars/time.hpp
+--- skins2.orig/vars/time.hpp	2026-12-16 15:21:53.248930400 +0200
++++ skins2/vars/time.hpp	2026-12-16 16:28:31.513989100 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -37,6 +40,9 @@
+ 
+     virtual void set( float percentage, bool updateVLC );
+ 
++    /// mdate() of the last change made by the user (seek / drag)
++    int64_t m_lastUserSet = 0;
++
+     virtual void set( float percentage ) { set( percentage, true ); }
+ 
+     /// Return a string containing a value from 0 to 100
+diff -ruN skins2.orig/win32/win32_factory.cpp skins2/win32/win32_factory.cpp
+--- skins2.orig/win32/win32_factory.cpp	2026-12-16 15:21:53.205935600 +0200
++++ skins2/win32/win32_factory.cpp	2026-12-16 16:28:31.515033200 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -46,6 +49,16 @@
+ #include "../src/generic_window.hpp"
+ #include "../commands/cmd_dialogs.hpp"
+ #include "../commands/cmd_minimize.hpp"
++#include "../src/top_window.hpp"
++#include "../src/generic_layout.hpp"
++#include "../controls/ctrl_move.hpp"
++#include "../controls/ctrl_button.hpp"
++#include "../utils/position.hpp"
++#include "../events/evt_motion.hpp"
++#include "../events/evt_leave.hpp"
++#include <windowsx.h>
++#include <set>
++#include <vector>
+ 
+ // Custom message for the notifications of the system tray
+ #define MY_WM_TRAYACTION (WM_APP + 1)
+@@ -118,6 +131,10 @@
+     }
+     else if( pWin )
+     {
++        LRESULT result;
++        if( pFactory->handleFrameMessage( hwnd, pWin, uMsg, wParam, lParam,
++                                          result ) )
++            return result;
+         Win32Loop* pLoop =
+             (Win32Loop*) OSFactory::instance( p_intf )->getOSLoop();
+         if( pLoop )
+@@ -295,19 +312,300 @@
+     Win32Loop::destroy( getIntf() );
+ }
+ 
++static bool isFramed( HWND hwnd )
++{
++    return ( GetWindowLongPtr( hwnd, GWL_STYLE ) & WS_THICKFRAME ) != 0;
++}
++
+ void Win32Factory::minimize()
+ {
+     /* Make sure no tooltip is visible first */
+     getIntf()->p_sys->p_theme->getWindowManager().hideTooltip();
+ 
+-    ShowWindow( m_hParentWindow, SW_MINIMIZE );
++    // Framed windows have their own taskbar button: minimize them
++    // natively (with the animation)
++    bool done = false;
++    for( std::map<HWND, GenericWindow*>::iterator it = m_windowMap.begin();
++         it != m_windowMap.end(); ++it )
++    {
++        if( it->second && isFramed( it->first ) && IsWindowVisible( it->first ) )
++        {
++            ShowWindow( it->first, SW_MINIMIZE );
++            done = true;
++        }
++    }
++    if( !done )
++        ShowWindow( m_hParentWindow, SW_MINIMIZE );
+ }
+ 
+ void Win32Factory::restore()
+ {
++    for( std::map<HWND, GenericWindow*>::iterator it = m_windowMap.begin();
++         it != m_windowMap.end(); ++it )
++    {
++        if( it->second && isFramed( it->first ) && IsIconic( it->first ) )
++            ShowWindow( it->first, SW_RESTORE );
++    }
+     ShowWindow( m_hParentWindow, SW_RESTORE );
+ }
+ 
++// --- Qt dialogs opened from the skin -----------------------------------
++// They are shown by another thread, which Windows does not allow to take
++// the foreground, so they used to open behind the player.
++static std::set<HWND> s_dlgBefore;
++static int s_dlgTicks = 0;
++#define SKINS2_DLG_TIMER 0x5D1A
++
++static BOOL CALLBACK collectQtWindows( HWND h, LPARAM l )
++{
++    DWORD pid;
++    GetWindowThreadProcessId( h, &pid );
++    if( pid != GetCurrentProcessId() || !IsWindowVisible( h ) )
++        return TRUE;
++    WCHAR cls[64];
++    if( !GetClassNameW( h, cls, 64 ) || wcsncmp( cls, L"Qt", 2 ) != 0 )
++        return TRUE;
++    ((std::vector<HWND>*)l)->push_back( h );   // top-to-bottom z-order
++    return TRUE;
++}
++
++static void CALLBACK raiseDialogTimer( HWND hwnd, UINT, UINT_PTR id, DWORD )
++{
++    std::vector<HWND> now;
++    EnumWindows( collectQtWindows, (LPARAM)&now );
++    for( size_t i = 0; i < now.size(); i++ )
++    {
++        HWND h = now[i];
++        if( s_dlgBefore.count( h ) )
++            continue;
++        LONG_PTR ex = GetWindowLongPtr( h, GWL_EXSTYLE );
++        if( ex & ( WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW ) )
++            // menus, tooltips: just put them above, don't activate
++            SetWindowPos( h, HWND_TOP, 0, 0, 0, 0,
++                          SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE );
++        else
++        {
++            SetForegroundWindow( h );
++            BringWindowToTop( h );
++        }
++        KillTimer( hwnd, id );
++        return;
++    }
++    if( --s_dlgTicks <= 0 )
++        KillTimer( hwnd, id );
++}
++
++void Win32Factory::raiseNewDialogs()
++{
++    std::vector<HWND> before;
++    EnumWindows( collectQtWindows, (LPARAM)&before );
++    s_dlgBefore = std::set<HWND>( before.begin(), before.end() );
++    s_dlgTicks = 20;   // look for 2 s
++    SetTimer( m_hParentWindow, SKINS2_DLG_TIMER, 100, raiseDialogTimer );
++}
++
++bool Win32Factory::nativeMaximize( GenericWindow &rWindow, bool maximize )
++{
++    HWND hwnd = (HWND)rWindow.getOSHandle();
++    if( !hwnd || !isFramed( hwnd ) )
++        return false;
++    ShowWindow( hwnd, maximize ? SW_MAXIMIZE : SW_RESTORE );
++    return true;
++}
++
++// Sync the skin geometry with the native window
++static void syncWindow( HWND hwnd, GenericWindow *pWin )
++{
++    TopWindow *pTop = dynamic_cast<TopWindow*>( pWin );
++    if( !pTop || IsIconic( hwnd ) || !IsWindowVisible( hwnd ) )
++        return;
++    RECT rc;
++    GetClientRect( hwnd, &rc );
++    MapWindowPoints( hwnd, NULL, (POINT*)&rc, 2 );
++    int w = rc.right - rc.left, h = rc.bottom - rc.top;
++
++    HWND prev = skins2_syncHwnd;
++    skins2_syncHwnd = hwnd;
++    pTop->syncFromOS( rc.left, rc.top, w, h, IsZoomed( hwnd ) != 0 );
++    skins2_syncHwnd = prev;
++
++    // The layout may refuse a size (min/max): put the window back to the
++    // size the skin accepted
++    if( !IsZoomed( hwnd ) &&
++        ( pTop->getWidth() != w || pTop->getHeight() != h ) )
++    {
++        HWND prev = skins2_syncHwnd;
++        skins2_syncHwnd = hwnd;
++        SetWindowPos( hwnd, NULL, 0, 0, pTop->getWidth(), pTop->getHeight(),
++                      SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
++        skins2_syncHwnd = prev;
++    }
++}
++
++bool Win32Factory::handleFrameMessage( HWND hwnd, GenericWindow *pWin,
++                                       UINT uMsg, WPARAM wParam,
++                                       LPARAM lParam, LRESULT &rResult )
++{
++    if( !isFramed( hwnd ) )
++        return false;
++    TopWindow *pTop = dynamic_cast<TopWindow*>( pWin );
++
++    switch( uMsg )
++    {
++    case WM_NCCALCSIZE:
++        if( wParam )
++        {
++            // No visible frame: the client area is the whole window, or
++            // exactly the monitor work area when maximized
++            NCCALCSIZE_PARAMS *p = (NCCALCSIZE_PARAMS*)lParam;
++            if( IsZoomed( hwnd ) )
++            {
++                MONITORINFO mi;
++                mi.cbSize = sizeof( mi );
++                if( GetMonitorInfo( MonitorFromRect( &p->rgrc[0],
++                                    MONITOR_DEFAULTTONEAREST ), &mi ) )
++                    p->rgrc[0] = mi.rcWork;
++            }
++            rResult = 0;
++            return true;
++        }
++        return false;
++
++    case WM_NCACTIVATE:
++        // Don't let Windows paint a frame on (de)activation
++        rResult = DefWindowProc( hwnd, uMsg, wParam, -1 );
++        return true;
++
++    case WM_NCHITTEST:
++    {
++        POINT pt = { GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) };
++        RECT rc;
++        GetWindowRect( hwnd, &rc );
++        if( pt.x < rc.left || pt.x >= rc.right ||
++            pt.y < rc.top || pt.y >= rc.bottom )
++        {
++            rResult = HTNOWHERE;
++            return true;
++        }
++        const GenericLayout *pLayout = pTop ? &pTop->getActiveLayout() : NULL;
++        bool resizable = pLayout &&
++            ( pLayout->getMinWidth() != pLayout->getMaxWidth() ||
++              pLayout->getMinHeight() != pLayout->getMaxHeight() );
++        if( resizable && !IsZoomed( hwnd ) )
++        {
++            UINT dpi = 96;
++            HMODULE hUser = GetModuleHandle( TEXT("user32.dll") );
++            typedef UINT (WINAPI *GetDpiForWindow_t)( HWND );
++            GetDpiForWindow_t pGetDpi = hUser ?
++                (GetDpiForWindow_t)GetProcAddress( hUser, "GetDpiForWindow" ) : NULL;
++            if( pGetDpi )
++                dpi = pGetDpi( hwnd );
++            int b = MulDiv( 6, dpi, 96 );
++            bool l = pt.x < rc.left + b, r = pt.x >= rc.right - b;
++            bool t = pt.y < rc.top + b, bo = pt.y >= rc.bottom - b;
++            if( t && l ) { rResult = HTTOPLEFT; return true; }
++            if( t && r ) { rResult = HTTOPRIGHT; return true; }
++            if( bo && l ) { rResult = HTBOTTOMLEFT; return true; }
++            if( bo && r ) { rResult = HTBOTTOMRIGHT; return true; }
++            if( l ) { rResult = HTLEFT; return true; }
++            if( r ) { rResult = HTRIGHT; return true; }
++            if( t ) { rResult = HTTOP; return true; }
++            if( bo ) { rResult = HTBOTTOM; return true; }
++        }
++        rResult = HTCLIENT;
++        if( pTop )
++        {
++            POINT cp = pt;
++            ScreenToClient( hwnd, &cp );
++            CtrlGeneric *pCtrl = pTop->hitTest( cp.x, cp.y );
++            if( dynamic_cast<CtrlMove*>( pCtrl ) )
++                rResult = HTCAPTION;
++            else if( CtrlButton *pBtn = dynamic_cast<CtrlButton*>( pCtrl ) )
++            {
++                std::string type = pBtn->getCommand().getType();
++                if( type == "maximize" || type == "unmaximize" )
++                    rResult = HTMAXBUTTON;   // Windows 11 snap layouts
++            }
++        }
++        return true;
++    }
++
++    // The maximize button is reported as HTMAXBUTTON: keep its skin look
++    // alive and do the click ourselves
++    case WM_NCMOUSEMOVE:
++        if( wParam == HTMAXBUTTON )
++        {
++            POINT pt = { GET_X_LPARAM( lParam ), GET_Y_LPARAM( lParam ) };
++            TRACKMOUSEEVENT tme;
++            tme.cbSize = sizeof( tme );
++            tme.dwFlags = TME_LEAVE | TME_NONCLIENT;
++            tme.hwndTrack = hwnd;
++            tme.dwHoverTime = 1;
++            TrackMouseEvent( &tme );
++            EvtMotion evt( getIntf(), pt.x, pt.y );
++            pWin->processEvent( evt );
++        }
++        return false;
++    case WM_NCMOUSELEAVE:
++    {
++        EvtLeave evt( getIntf() );
++        pWin->processEvent( evt );
++        return false;
++    }
++    case WM_NCLBUTTONDOWN:
++    case WM_NCLBUTTONDBLCLK:
++        if( wParam == HTMAXBUTTON )
++        {
++            rResult = 0;
++            return true;
++        }
++        return false;
++    case WM_NCLBUTTONUP:
++        if( wParam == HTMAXBUTTON )
++        {
++            ShowWindow( hwnd, IsZoomed( hwnd ) ? SW_RESTORE : SW_MAXIMIZE );
++            rResult = 0;
++            return true;
++        }
++        return false;
++
++    case WM_GETMINMAXINFO:
++        if( pTop )
++        {
++            const GenericLayout &rLayout = pTop->getActiveLayout();
++            MINMAXINFO *mmi = (MINMAXINFO*)lParam;
++            if( rLayout.getMinWidth() > 0 )
++                mmi->ptMinTrackSize.x = rLayout.getMinWidth();
++            if( rLayout.getMinHeight() > 0 )
++                mmi->ptMinTrackSize.y = rLayout.getMinHeight();
++            if( rLayout.getMaxWidth() > 0 && rLayout.getMaxWidth() < 30000 )
++                mmi->ptMaxTrackSize.x = rLayout.getMaxWidth();
++            if( rLayout.getMaxHeight() > 0 && rLayout.getMaxHeight() < 30000 )
++                mmi->ptMaxTrackSize.y = rLayout.getMaxHeight();
++            rResult = 0;
++            return true;
++        }
++        return false;
++
++    case WM_WINDOWPOSCHANGED:
++    {
++        WINDOWPOS *wp = (WINDOWPOS*)lParam;
++        if( skins2_syncHwnd != hwnd &&
++            ( !( wp->flags & SWP_NOMOVE ) || !( wp->flags & SWP_NOSIZE ) ||
++              ( wp->flags & SWP_FRAMECHANGED ) ) )
++            syncWindow( hwnd, pWin );
++        return false;
++    }
++
++    case WM_CLOSE:
++        // Alt+F4 / system menu "Close": quit like the skin's close button
++        libvlc_Quit( getIntf()->obj.libvlc );
++        rResult = 0;
++        return true;
++    }
++    return false;
++}
++
+ void Win32Factory::addInTray()
+ {
+     Shell_NotifyIcon( NIM_ADD, &m_trayIcon );
+@@ -320,10 +618,9 @@
+ 
+ void Win32Factory::addInTaskBar()
+ {
+-    ShowWindow( m_hParentWindow, SW_HIDE );
+-    SetWindowLongPtr( m_hParentWindow, GWL_EXSTYLE,
+-                      WS_EX_LAYERED|WS_EX_APPWINDOW );
+-    ShowWindow( m_hParentWindow, SW_SHOW );
++    // The skin windows have their own taskbar buttons now (native frame),
++    // so the hidden root window stays out of the taskbar
++    removeFromTaskBar();
+ }
+ 
+ void Win32Factory::removeFromTaskBar()
+@@ -409,6 +706,26 @@
+ }
+ 
+ 
++void Win32Factory::getMonitorWorkArea( const GenericWindow &rWindow,
++                                       int* p_x, int* p_y,
++                                       int* p_width, int* p_height ) const
++{
++    HWND wnd = (HWND)rWindow.getOSHandle();
++    HMONITOR hmon = MonitorFromWindow( wnd, MONITOR_DEFAULTTONEAREST );
++    MONITORINFO mi;
++    mi.cbSize = sizeof( MONITORINFO );
++    if( hmon && GetMonitorInfo( hmon, &mi ) )
++    {
++        *p_x = mi.rcWork.left;
++        *p_y = mi.rcWork.top;
++        *p_width = mi.rcWork.right - mi.rcWork.left;
++        *p_height = mi.rcWork.bottom - mi.rcWork.top;
++    }
++    else
++        getMonitorInfo( rWindow, p_x, p_y, p_width, p_height );
++}
++
++
+ void Win32Factory::getMonitorInfo( int numScreen, int* p_x, int* p_y,
+                                    int* p_width, int* p_height ) const
+ {
+diff -ruN skins2.orig/win32/win32_factory.hpp skins2/win32/win32_factory.hpp
+--- skins2.orig/win32/win32_factory.hpp	2026-12-16 15:21:53.188389500 +0200
++++ skins2/win32/win32_factory.hpp	2026-12-16 16:28:31.515575600 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -63,6 +66,17 @@
+     /// Restore the minimized windows
+     virtual void restore();
+ 
++    /// Bring dialogs opened by the Qt dialog provider to the front
++    virtual void raiseNewDialogs();
++
++    /// Native maximize/restore of a framed skin window
++    virtual bool nativeMaximize( GenericWindow &rWindow, bool maximize );
++
++    /// Handle the messages of the invisible native frame.
++    /// Returns true (and sets rResult) if the message was fully handled.
++    bool handleFrameMessage( HWND hwnd, GenericWindow *pWin, UINT uMsg,
++                             WPARAM wParam, LPARAM lParam, LRESULT &rResult );
++
+     /// Add an icon in the system tray
+     virtual void addInTray();
+ 
+@@ -108,6 +122,9 @@
+     virtual void getMonitorInfo( int numScreen,
+                                  int* x, int* y,
+                                  int* width, int* height ) const;
++    virtual void getMonitorWorkArea( const GenericWindow &rWindow,
++                                     int* x, int* y,
++                                     int* width, int* height ) const;
+ 
+     /// Get the work area (screen area without taskbars)
+     virtual SkinsRect getWorkArea() const;
+diff -ruN skins2.orig/win32/win32_graphics.cpp skins2/win32/win32_graphics.cpp
+--- skins2.orig/win32/win32_graphics.cpp	2026-12-16 15:21:53.186636300 +0200
++++ skins2/win32/win32_graphics.cpp	2026-12-16 16:28:31.516083500 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -309,6 +312,33 @@
+ }
+ 
+ 
++
++#include <dwmapi.h>
++#ifndef DWMWA_WINDOW_CORNER_PREFERENCE
++# define DWMWA_WINDOW_CORNER_PREFERENCE 33
++#endif
++
++// Windows 11 rounded corners: DWM rounds a top-level window only when it has
++// no window region. Square corners when the window fills its monitor/work area.
++void skins2_UpdateCorners( HWND hWnd )
++{
++    RECT wr;
++    if( !GetWindowRect( hWnd, &wr ) )
++        return;
++    int pref = 2; /* DWMWCP_ROUND */
++    HMONITOR hmon = MonitorFromWindow( hWnd, MONITOR_DEFAULTTONEAREST );
++    MONITORINFO mi;
++    mi.cbSize = sizeof( mi );
++    if( hmon && GetMonitorInfo( hmon, &mi ) )
++    {
++        if( EqualRect( &wr, &mi.rcWork ) || EqualRect( &wr, &mi.rcMonitor ) )
++            pref = 1; /* DWMWCP_DONOTROUND */
++    }
++    DwmSetWindowAttribute( hWnd, DWMWA_WINDOW_CORNER_PREFERENCE,
++                           &pref, sizeof( pref ) );
++}
++
++
+ void Win32Graphics::applyMaskToWindow( OSWindow &rWindow )
+ {
+     // Get window handle
+@@ -316,6 +346,22 @@
+ 
+     // Apply the mask
+     // We need to copy the mask, because SetWindowRgn modifies it in our back
++    // If the mask covers the whole window, drop the region altogether so
++    // that Windows 11 can draw native (anti-aliased) rounded corners.
++    RECT cr;
++    GetClientRect( hWnd, &cr );
++    HRGN full = CreateRectRgn( 0, 0, cr.right, cr.bottom );
++    HRGN test = CreateRectRgn( 0, 0, 0, 0 );
++    int cmp = CombineRgn( test, full, m_mask, RGN_DIFF );
++    DeleteObject( test );
++    DeleteObject( full );
++    if( cmp == NULLREGION )
++    {
++        SetWindowRgn( hWnd, NULL, TRUE );
++        skins2_UpdateCorners( hWnd );
++        return;
++    }
++
+     HRGN mask = CreateRectRgn( 0, 0, 0, 0 );
+     CombineRgn( mask, m_mask, NULL, RGN_COPY );
+     SetWindowRgn( hWnd, mask, TRUE );
+diff -ruN skins2.orig/win32/win32_window.cpp skins2/win32/win32_window.cpp
+--- skins2.orig/win32/win32_window.cpp	2026-12-16 15:21:53.201000100 +0200
++++ skins2/win32/win32_window.cpp	2026-12-16 16:28:31.516605100 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -49,7 +52,7 @@
+                           bool dragDrop, bool playOnDrop,
+                           Win32Window *pParentWindow,
+                           GenericWindow::WindowType_t type ):
+-    OSWindow( pIntf ), m_dragDrop( dragDrop ), m_isLayered( false ),
++    OSWindow( pIntf ), m_dragDrop( dragDrop ), m_isLayered( false ), m_isPopup( false ),
+     m_pParent( pParentWindow ), m_type ( type )
+ {
+     (void)hParentWindow;
+@@ -96,11 +99,13 @@
+     }
+     else
+     {
+-        // top-level window (owned by the root window)
+-        HWND hWnd_owner = pFactory->getParentWindow();
+-        m_hWnd = CreateWindowEx( 0, vlc_class, vlc_name,
+-                                 WS_POPUP | WS_CLIPCHILDREN,
+-                                 0, 0, 0, 0, hWnd_owner, 0, hInst, NULL );
++        // top-level window with a real (but invisible) frame, so that
++        // Windows provides Snap, snap layouts, sizing borders and the
++        // minimize/maximize animations. It has its own taskbar button.
++        (void)pFactory;
++        m_hWnd = CreateWindowEx( WS_EX_APPWINDOW, vlc_class, vlc_name,
++                                 WS_POPUP | WS_CLIPCHILDREN | SKINS2_FRAME_STYLE,
++                                 0, 0, 0, 0, NULL, 0, hInst, NULL );
+ 
+         // Store with it a pointer to the interface thread
+         SetWindowLongPtr( m_hWnd, GWLP_USERDATA, (LONG_PTR)getIntf() );
+@@ -115,6 +120,11 @@
+     // Store a pointer to the GenericWindow in a map
+     pFactory->m_windowMap[m_hWnd] = &rWindow;
+ 
++    // Apply the invisible native frame (WM_NCCALCSIZE) right away
++    if( GetWindowLongPtr( m_hWnd, GWL_STYLE ) & WS_THICKFRAME )
++        SetWindowPos( m_hWnd, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE |
++                      SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED );
++
+     // Drag & drop
+     if( m_dragDrop )
+     {
+@@ -178,24 +188,61 @@
+                               SWP_NOMOVE | SWP_NOSIZE );
+     }
+ 
++    if( m_isPopup )
++    {
++        SetWindowPos( m_hWnd, HWND_TOPMOST, 0, 0, 0, 0,
++                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW );
++        return;
++    }
++
+     ShowWindow( m_hWnd, SW_SHOW );
+ }
+ 
+ 
++void Win32Window::setPopupStyle()
++{
++    m_isPopup = true;
++    // Popups don't get the native frame nor a taskbar button
++    Win32Factory *pFactory = (Win32Factory*)Win32Factory::instance( getIntf() );
++    SetWindowLongPtr( m_hWnd, GWLP_HWNDPARENT,
++                      (LONG_PTR)pFactory->getParentWindow() );
++    SetWindowLongPtr( m_hWnd, GWL_STYLE,
++                      GetWindowLongPtr( m_hWnd, GWL_STYLE ) & ~SKINS2_FRAME_STYLE );
++    SetWindowLongPtr( m_hWnd, GWL_EXSTYLE,
++                      ( GetWindowLongPtr( m_hWnd, GWL_EXSTYLE ) & ~WS_EX_APPWINDOW )
++                      | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST );
++    SetWindowPos( m_hWnd, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE |
++                  SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED );
++}
++
++
+ void Win32Window::hide() const
+ {
+     ShowWindow( m_hWnd, SW_HIDE );
+ }
+ 
+ 
++void skins2_UpdateCorners( HWND hWnd );
++
++HWND skins2_syncHwnd = NULL;
++
+ void Win32Window::moveResize( int left, int top, int width, int height ) const
+ {
++    // The OS is the source of this geometry (sync), or the window is
++    // natively maximized: don't fight it
++    if( m_hWnd == skins2_syncHwnd || IsZoomed( m_hWnd ) )
++        return;
+     MoveWindow( m_hWnd, left, top, width, height, TRUE );
++    if( m_type != GenericWindow::VoutWindow &&
++        m_type != GenericWindow::FullscreenWindow )
++        skins2_UpdateCorners( m_hWnd );
+ }
+ 
+ 
+ void Win32Window::raise() const
+ {
++    if( m_isPopup )
++        return;
+ //     SetWindowPos( m_hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE );
+     SetForegroundWindow( m_hWnd );
+ }
+diff -ruN skins2.orig/win32/win32_window.hpp skins2/win32/win32_window.hpp
+--- skins2.orig/win32/win32_window.hpp	2026-12-16 15:21:53.195183400 +0200
++++ skins2/win32/win32_window.hpp	2026-12-16 16:28:31.517127700 +0200
+@@ -7,6 +7,9 @@
+  * Authors: Cyril Deguet     <asmax@via.ecp.fr>
+  *          Olivier Teulière <ipkiss@via.ecp.fr>
+  *
++ * Modified 2026-12-16 by Materia+ contributors: see CHANGES.md and
++ * patches/skins2-materia-plus.diff for the list of changes.
++ *
+  * This program is free software; you can redistribute it and/or modify
+  * it under the terms of the GNU General Public License as published by
+  * the Free Software Foundation; either version 2 of the License, or
+@@ -28,6 +31,11 @@
+ #include "../src/generic_window.hpp"
+ #include "../src/os_window.hpp"
+ #include <windows.h>
++
++/// Styles of the invisible native frame of top-level skin windows
++#define SKINS2_FRAME_STYLE ( WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | \
++                             WS_MINIMIZEBOX | WS_MAXIMIZEBOX )
++extern HWND skins2_syncHwnd;
+ #include <ole2.h>   // LPDROPTARGET
+ 
+ 
+@@ -56,6 +64,9 @@
+     /// Set the opacity of the window (0 = transparent, 255 = opaque)
+     virtual void setOpacity( uint8_t value ) const;
+ 
++    /// Non-activating topmost popup
++    virtual void setPopupStyle();
++
+     /// Toggle the window on top
+     virtual void toggleOnTop( bool onTop ) const;
+ 
+@@ -82,6 +93,8 @@
+     LPDROPTARGET m_pDropTarget;
+     /// Indicates whether the window is layered
+     mutable bool m_isLayered;
++    /// popup windows are shown without activation, always on top
++    bool m_isPopup;
+     /// Parent window
+     Win32Window *m_pParent;
+     /// window type

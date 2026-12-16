@@ -1,0 +1,304 @@
+<!DOCTYPE Theme PUBLIC "-//VideoLAN//DTD VLC Skins V2.0//EN" "skin.dtd">
+<Theme version="2.0">
+  <ThemeInfo name="Materia+" author="Alexey Varfolomeev (original Materia); modified by Materia+ contributors" email="varlesh@gmail.com" webpage="https://github.com/PapirusDevelopmentTeam/materia-vlc"/>
+
+  <!-- Created using the VLC Skin Editor 0.8.5.dev (http://www.videolan.org/vlc/skineditor.html)-->
+
+  <Bitmap id="play" file="play.png" alphacolor="#FF00FF"/>
+  <Bitmap id="pause" file="pause.png" alphacolor="#FF00FF"/>
+  <Bitmap id="next" file="next.png" alphacolor="#FF00FF"/>
+  <Bitmap id="positionbg" file="positionbg.png" alphacolor="#FF00FF"/>
+  <Bitmap id="positiongrip" file="positiongrip.png" alphacolor="#FF00FF"/>
+  <Bitmap id="positiongrip2" file="positiongrip2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="positiongrip3" file="positiongrip3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="resize" file="resize.png" alphacolor="#FF00FF"/>
+  <Bitmap id="slider" file="slider.png" alphacolor="#FF00FF"/>
+  <Bitmap id="vol" file="vol.png" alphacolor="#FF00FF"/>
+  <Bitmap id="close" file="close.png" alphacolor="#FF00FF"/>
+  <Bitmap id="close2" file="close2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="close3" file="close3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="max" file="max.png" alphacolor="#FF00FF"/>
+  <Bitmap id="max2" file="max2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="max3" file="max3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="min" file="min.png" alphacolor="#FF00FF"/>
+  <Bitmap id="min2" file="min2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="min3" file="min3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="mins" file="mins.png" alphacolor="#FF00FF"/>
+  <Bitmap id="mins2" file="mins2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="mins3" file="mins3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="prev" file="prev.png" alphacolor="#FF00FF"/>
+  <Bitmap id="play2" file="play2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="play3" file="play3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="next2" file="next2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="next3" file="next3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="pause2" file="pause2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="pause3" file="pause3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="prev2" file="prev2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="prev3" file="prev3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="vol2" file="vol2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="vol3" file="vol3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="icon" file="icon.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-fs" file="bg-fs.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-time-slider" file="bg-time-slider.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-bottom" file="bg-bottom.png" alphacolor="#FF00FF"/>
+  <Bitmap id="playlist" file="playlist.png" alphacolor="#FF00FF"/>
+  <Bitmap id="playlist2" file="playlist2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="playlist3" file="playlist3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-playlist" file="bg-playlist.png" alphacolor="#FF00FF"/>
+  <Bitmap id="pl_buttons" file="pl_buttons.png" alphacolor="#FF00FF">
+    <SubBitmap id="plus1" x="0" y="0" height="32" width="32"/>
+    <SubBitmap id="plus2" x="0" y="32" height="32" width="32"/>
+    <SubBitmap id="plus3" x="0" y="64" height="32" width="32"/>
+    <SubBitmap id="minus1" x="32" y="0" height="32" width="32"/>
+    <SubBitmap id="minus2" x="32" y="32" height="32" width="32"/>
+    <SubBitmap id="minus3" x="32" y="64" height="32" width="32"/>
+    <SubBitmap id="up1" x="64" y="0" height="32" width="32"/>
+    <SubBitmap id="up2" x="64" y="32" height="32" width="32"/>
+    <SubBitmap id="up3" x="64" y="64" height="32" width="32"/>
+    <SubBitmap id="down1" x="96" y="0" height="32" width="32"/>
+    <SubBitmap id="down2" x="96" y="32" height="32" width="32"/>
+    <SubBitmap id="down3" x="96" y="64" height="32" width="32"/>
+    <SubBitmap id="repeat1" x="128" y="0" height="32" width="32"/>
+    <SubBitmap id="repeat2" x="128" y="32" height="32" width="32"/>
+    <SubBitmap id="repeat3" x="128" y="64" height="32" width="32"/>
+    <SubBitmap id="shuffle1" x="160" y="0" height="32" width="32"/>
+    <SubBitmap id="shuffle2" x="160" y="32" height="32" width="32"/>
+    <SubBitmap id="shuffle3" x="160" y="64" height="32" width="32"/>
+    <SubBitmap id="shuffle-on" x="192" y="32" height="32" width="32"/>
+    <SubBitmap id="repeat-on" x="192" y="64" height="32" width="32"/>
+  </Bitmap>
+  <Bitmap id="mute" file="mute.png" alphacolor="#FF00FF"/>
+  <Bitmap id="mute2" file="mute2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="mute3" file="mute3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="fullscreen" file="fullscreen.png" alphacolor="#FF00FF"/>
+  <Bitmap id="fullscreen2" file="fullscreen2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="fullscreen3" file="fullscreen3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-video" file="bg-video.png" alphacolor="#FF00FF"/>
+  <Font id="roboto" file="roboto.ttf" size="20"/>
+  <Font id="notosansreg" file="notosansreg.ttf" size="13"/>
+  <Bitmap id="border" file="border.png" alphacolor="#FF00FF"/>
+  <Bitmap id="border-top" file="border-top.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-video-2" file="bg-video-2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="settings" file="settings.png" alphacolor="#FF00FF"/>
+  <Bitmap id="settings2" file="settings2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="settings3" file="settings3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-vol" file="bg-vol.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-min" file="cap-min.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-min2" file="cap-min2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-min3" file="cap-min3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-max" file="cap-max.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-max2" file="cap-max2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-max3" file="cap-max3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-restore" file="cap-restore.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-restore2" file="cap-restore2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-restore3" file="cap-restore3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-close" file="cap-close.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-close2" file="cap-close2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-close3" file="cap-close3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-cog" file="cap-cog.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-cog2" file="cap-cog2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-cog3" file="cap-cog3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-pin" file="cap-pin.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-pin2" file="cap-pin2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-pin3" file="cap-pin3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-pinon" file="cap-pinon.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-pinon2" file="cap-pinon2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-pinon3" file="cap-pinon3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-open" file="cap-open.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-open2" file="cap-open2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="cap-open3" file="cap-open3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="stp" file="stp.png" alphacolor="#FF00FF"/>
+  <Bitmap id="stp2" file="stp2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="stp3" file="stp3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-audio" file="rb-audio.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-audio2" file="rb-audio2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-audio3" file="rb-audio3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-video" file="rb-video.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-video2" file="rb-video2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-video3" file="rb-video3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-tools" file="rb-tools.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-tools2" file="rb-tools2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-tools3" file="rb-tools3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-plist" file="rb-plist.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-plist2" file="rb-plist2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-plist3" file="rb-plist3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-prefs" file="rb-prefs.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-prefs2" file="rb-prefs2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-prefs3" file="rb-prefs3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-info" file="rb-info.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-info2" file="rb-info2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="rb-info3" file="rb-info3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-top" file="bg-top.png" alphacolor="#FF00FF"/>
+  <Bitmap id="restore" file="restore.png" alphacolor="#FF00FF"/>
+  <Bitmap id="restore2" file="restore2.png" alphacolor="#FF00FF"/>
+  <Bitmap id="restore3" file="restore3.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-volpop" file="bg-volpop.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-volv" file="bg-volv.png" alphacolor="#FF00FF"/>
+  <Bitmap id="resize16" file="resize16.png" alphacolor="#FF00FF"/>
+  <Bitmap id="edge" file="edge.png" alphacolor="#FF00FF"/>
+  <Bitmap id="back10" file="back10.png" alphacolor="#FF00FF"/>
+  <Bitmap id="back102" file="back102.png" alphacolor="#FF00FF"/>
+  <Bitmap id="back103" file="back103.png" alphacolor="#FF00FF"/>
+  <Bitmap id="fwd10" file="fwd10.png" alphacolor="#FF00FF"/>
+  <Bitmap id="fwd102" file="fwd102.png" alphacolor="#FF00FF"/>
+  <Bitmap id="fwd103" file="fwd103.png" alphacolor="#FF00FF"/>
+  <Bitmap id="clear" file="clear.png" alphacolor="#FF00FF"/>
+  <Bitmap id="bg-time-slider-fs" file="bg-time-slider-fs.png" alphacolor="#FF00FF"/>
+
+  <Window id="Player">
+    <Layout id="Main_pl" width="720" height="360" maxwidth="9999" maxheight="9999">
+      <Image id="panel_pl" y="296" image="bg-bottom" action="move" resize="scale" lefttop="leftbottom" rightbottom="rightbottom"/>
+      <Video id="video_pl" width="480" y="32" height="264" rightbottom="rightbottom"/>
+      <Image id="background_pl" image="bg-video" action="move" resize="scale" rightbottom="rightbottom"/>
+      <Panel id="logo_pl" y="76" width="480" height="192" rightbottom="rightbottom" ykeepratio="true">
+        <Image id="CoverArt_pl" x="144" image="icon" art="true" action2="dialogs.fileInfo()" resize="scale2" rightbottom="rightbottom"/>
+      </Panel>
+      <Panel id="Bottom Left_pl" y="296" width="108" height="64" rightbottom="leftbottom" xkeepratio="true" ykeepratio="true">
+        <Checkbox state="vlc.isPlaying" up1="play" up2="pause" down1="play3" down2="pause3" over1="play2" over2="pause2" action1="vlc.play()" action2="vlc.pause()" id="play/pause_pl" x="40" y="16" xkeepratio="true" ykeepratio="true"/>
+        <Button up="back10" down="back103" over="back102" action="vlc.seek(-10)" id="seekBack_pl" x="4" y="16" tooltiptext="Back 10 seconds"/>
+        <Button up="fwd10" down="fwd103" over="fwd102" action="vlc.seek(+10)" id="seekFwd_pl" x="76" y="16" tooltiptext="Forward 10 seconds"/>
+      </Panel>
+      <Panel id="Time Slider_pl" x="115" y="296" width="362" height="64" lefttop="leftbottom" rightbottom="rightbottom" ykeepratio="true">
+        <Text text="$t" font="notosansreg" alignment="center" color="#FFFFFF" id="Current time_pl" y="22" width="56" rightbottom="leftbottom" visible="vlc.isPlaying or vlc.hasAudio or vlc.hasVout"/>
+        <Slider id="Time slider_pl" x="56" y="31" points="(0,2),(250,2)" thickness="0" value="time" tooltiptext="" up="positiongrip" down="positiongrip3" over="positiongrip2" rightbottom="rightbottom" ykeepratio="true">
+          <SliderBackground id="TimeSliderBackground_pl" image="bg-time-slider" nbvert="250"/>
+        </Slider>
+        <Text text="$d" font="notosansreg" alignment="center" color="#FFFFFF" id="Total time_pl" x="304" y="22" width="56" lefttop="righttop" rightbottom="rightbottom" visible="vlc.isPlaying or vlc.hasAudio or vlc.hasVout"/>
+      </Panel>
+      <Panel id="Bottom Right_pl" x="480" y="296" width="240" height="64" lefttop="righttop" rightbottom="rightbottom" xkeepratio="true" ykeepratio="true">
+        <Image id="VolHover_pl" x="148" y="0" width="86" height="64" image="bg-bottom" resize="scale" hover="volHover"/>
+        <Button up="prev" down="prev3" over="prev2" action="playlist.previous()" id="previous_pl" x="4" y="16"/>
+        <Button up="next" down="next3" over="next2" action="playlist.next()" id="next_pl" x="40" y="16"/>
+        <Checkbox state="vlc.isMute" up1="vol" up2="mute" down1="vol3" down2="mute3" over1="vol2" over2="mute2" action1="vlc.mute()" action2="vlc.mute()" id="Mute_pl" x="200" y="16" tooltiptext="Mute"/>
+        <Text text="$V%" font="notosansreg" alignment="right" color="#DFDFDF" id="VolText_pl" x="150" y="22" width="48" help="Volume (scroll to change)"/>
+        <Button up="playlist" down="playlist3" over="playlist2" action="Player.setLayout(Main)" id="Playlist_pl" x="80" y="16" tooltiptext="Playlist"/>
+        <Button up="fullscreen" down="fullscreen3" over="fullscreen2" action="vlc.fullscreen()" id="FullscreenButton_pl" x="114" y="16" tooltiptext="Fullscreen (needs video)"/>
+      </Panel>
+      <Panel id="PlaylistPanel_pl" x="480" width="240" height="296" lefttop="righttop" rightbottom="rightbottom">
+        <Image id="PlaylistBackground_pl" image="bg-playlist" lefttop="righttop" rightbottom="rightbottom"/>
+        <Button up="plus1" down="plus3" over="plus2" action="playlist.add()" id="p1_pl" x="4" y="261" lefttop="rightbottom" rightbottom="rightbottom"/>
+        <Button up="minus1" down="minus3" over="minus2" action="playlist.del()" id="p2_pl" x="40" y="261" lefttop="rightbottom" rightbottom="rightbottom"/>
+        <Button up="up1" down="up3" over="up2" action="playlist.load()" id="p3_pl" x="76" y="261" lefttop="rightbottom" rightbottom="rightbottom"/>
+        <Button up="down1" down="down3" over="down2" action="playlist.save()" id="p4_pl" x="132" y="261" lefttop="rightbottom" rightbottom="rightbottom"/>
+        <Checkbox state="playlist.isLoop" up1="repeat1" up2="repeat-on" down1="repeat3" down2="repeat-on" over1="repeat2" over2="repeat-on" action1="playlist.setLoop(true)" action2="playlist.setLoop(false)" id="p5_pl" x="168" y="261" lefttop="rightbottom" rightbottom="rightbottom"/>
+        <Checkbox state="playlist.isRandom" up1="shuffle1" up2="shuffle-on" down1="shuffle3" down2="shuffle-on" over1="shuffle2" over2="shuffle-on" action1="playlist.setRandom(true)" action2="playlist.setRandom(false)" id="p6_pl" x="204" y="261" lefttop="rightbottom" rightbottom="rightbottom"/>
+        <Playtree id=" Playtree_pl" font="notosansreg" bgcolor1="#121212" bgcolor2="#121212" fgcolor="#dfdfdf" selcolor="#2f3949" playcolor="#8ab4f8" x="4" y="36" width="228" height="220" lefttop="righttop" rightbottom="rightbottom">
+          <Slider id="Slider_pl" x="234" y="14" points="(0,199),(0,0)" tooltiptext="" up="slider" down="slider" over="slider" lefttop="righttop" rightbottom="righttop"/>
+        </Playtree>
+      </Panel>
+      <Image id="BorderCenter_pl" x="480" image="border" lefttop="righttop" rightbottom="rightbottom"/>
+      <Image id="TopBar_pl" y="0" width="720" height="32" image="bg-top" action="move" action2="Player.maximize()" visible="not Player.isMaximized" resize="scale" rightbottom="righttop"/>
+      <Image id="TopBarMax_pl" y="0" width="720" height="32" image="bg-top" action="move" action2="Player.unmaximize()" visible="Player.isMaximized" resize="scale" rightbottom="righttop"/>
+      <Text text="$N" font="notosansreg" alignment="center" scrolling="none" color="#BDBDBD" id="Title_pl" x="0" y="8" width="720" rightbottom="righttop" visible="vlc.isPlaying or vlc.hasAudio or vlc.hasVout"/>
+      <Panel id="TopRight_pl" x="490" y="0" width="230" height="32" lefttop="righttop" rightbottom="righttop" xkeepratio="true" ykeepratio="true">
+        <Button up="cap-cog" down="cap-cog3" over="cap-cog2" action="dialogs.popup()" id="Settings_pl" x="0" y="0" tooltiptext="Menu"/>
+        <Button up="cap-pin" down="cap-pin3" over="cap-pin2" action="vlc.onTop()" id="PinOff_pl" x="46" y="0" visible="not vlc.isOnTop" tooltiptext="Keep on top"/>
+        <Button up="cap-pinon" down="cap-pinon3" over="cap-pinon2" action="vlc.onTop()" id="PinOn_pl" x="46" y="0" visible="vlc.isOnTop" tooltiptext="Stop keeping on top"/>
+        <Button up="cap-min" down="cap-min3" over="cap-min2" action="vlc.minimize()" id="Mins_pl" x="92" y="0" tooltiptext="Minimize"/>
+        <Button up="cap-max" down="cap-max3" over="cap-max2" action="Player.maximize()" id="Max_pl" x="138" y="0" visible="not Player.isMaximized" tooltiptext="Maximize"/>
+        <Button up="cap-restore" down="cap-restore3" over="cap-restore2" action="Player.unmaximize()" id="Restore_pl" x="138" y="0" visible="Player.isMaximized" tooltiptext="Restore Down"/>
+        <Button up="cap-close" down="cap-close3" over="cap-close2" action="vlc.quit()" id="Close_pl" x="184" y="0" tooltiptext="Close"/>
+      </Panel>
+      <Button up="cap-open" down="cap-open3" over="cap-open2" action="dialogs.file()" id="Open_pl" x="0" y="0" tooltiptext="Open file"/>
+      <Button up="rb-audio" down="rb-audio3" over="rb-audio2" action="dialogs.directory()" id="Rbaudio_pl" x="46" y="0" tooltiptext="Open folder"/>
+      <Button up="rb-video" down="rb-video3" over="rb-video2" action="dialogs.net()" id="Rbvideo_pl" x="104" y="0" tooltiptext="Open network stream"/>
+      <Button up="rb-tools" down="rb-tools3" over="rb-tools2" action="dialogs.messages()" id="Rbtools_pl" x="168" y="0" tooltiptext="Messages"/>
+      <Button up="rb-plist" down="rb-plist3" over="rb-plist2" action="dialogs.playlist()" id="Rbplist_pl" x="238" y="0" tooltiptext="Playlist"/>
+      <Button up="rb-prefs" down="rb-prefs3" over="rb-prefs2" action="dialogs.prefs()" id="Rbprefs_pl" x="310" y="0" tooltiptext="Preferences"/>
+      <Button up="rb-info" down="rb-info3" over="rb-info2" action="dialogs.fileInfo()" id="Rbinfo_pl" x="406" y="0" tooltiptext="Media information"/>
+      <Image id="BorderLeft_pl" image="border" rightbottom="leftbottom"/>
+      <Image id="BorderRight_pl" x="719" image="border" lefttop="righttop" rightbottom="rightbottom"/>
+      <Image id="ResizeS_pl" x="0" y="356" width="700" height="4" image="edge" resize="scale" action="resizeS" lefttop="leftbottom" rightbottom="rightbottom" visible="not Player.isMaximized"/>
+      <Image id="ResizeE_pl" x="714" y="296" width="6" height="48" image="edge" resize="scale" action="resizeE" lefttop="rightbottom" rightbottom="rightbottom" visible="not Player.isMaximized"/>
+      <Image id="resize_grip_pl" x="704" y="344" image="resize16" action="resizeSE" lefttop="rightbottom" rightbottom="rightbottom" visible="not Player.isMaximized" help="resize"/>
+    </Layout>
+    <Layout id="Main" width="720" height="360" maxwidth="9999" maxheight="9999">
+      <Image id="panel" y="296" image="bg-bottom" action="move" resize="scale" lefttop="leftbottom" rightbottom="rightbottom"/>
+      <Video id="video" width="720" y="32" height="264" rightbottom="rightbottom"/>
+      <Image id="background" image="bg-video-2" action="move" resize="scale" rightbottom="rightbottom"/>
+      <Panel id="logo" y="76" width="720" height="192" rightbottom="rightbottom" xkeepratio="true" ykeepratio="true">
+        <Image id="CoverArt" x="264" image="icon" art="true" action2="dialogs.fileInfo()" resize="scale2" rightbottom="rightbottom"/>
+      </Panel>
+      <Panel id="Bottom Left" y="296" width="108" height="64" rightbottom="leftbottom" xkeepratio="true" ykeepratio="true">
+        <Checkbox state="vlc.isPlaying" up1="play" up2="pause" down1="play3" down2="pause3" over1="play2" over2="pause2" action1="vlc.play()" action2="vlc.pause()" id="play/pause" x="40" y="16" xkeepratio="true" ykeepratio="true"/>
+        <Button up="back10" down="back103" over="back102" action="vlc.seek(-10)" id="seekBack" x="4" y="16" tooltiptext="Back 10 seconds"/>
+        <Button up="fwd10" down="fwd103" over="fwd102" action="vlc.seek(+10)" id="seekFwd" x="76" y="16" tooltiptext="Forward 10 seconds"/>
+      </Panel>
+      <Panel id="Time Slider" x="115" y="296" width="362" height="64" lefttop="leftbottom" rightbottom="rightbottom" ykeepratio="true">
+        <Text text="$t" font="notosansreg" alignment="center" color="#FFFFFF" id="Current time" y="22" width="56" rightbottom="leftbottom" visible="vlc.isPlaying or vlc.hasAudio or vlc.hasVout"/>
+        <Slider id="Time slider" x="56" y="31" points="(0,2),(250,2)" thickness="0" value="time" tooltiptext="" up="positiongrip" down="positiongrip3" over="positiongrip2" rightbottom="rightbottom" ykeepratio="true">
+          <SliderBackground id="TimeSliderBackground" image="bg-time-slider" nbvert="250"/>
+        </Slider>
+        <Text text="$d" font="notosansreg" alignment="center" color="#FFFFFF" id="Total time" x="304" y="22" width="56" lefttop="righttop" rightbottom="rightbottom" visible="vlc.isPlaying or vlc.hasAudio or vlc.hasVout"/>
+      </Panel>
+      <Panel id="Bottom Right" x="480" y="296" width="240" height="64" lefttop="righttop" rightbottom="rightbottom" xkeepratio="true" ykeepratio="true">
+        <Image id="VolHover" x="148" y="0" width="86" height="64" image="bg-bottom" resize="scale" hover="volHover"/>
+        <Button up="prev" down="prev3" over="prev2" action="playlist.previous()" id="previous" x="4" y="16"/>
+        <Button up="next" down="next3" over="next2" action="playlist.next()" id="next_main" x="40" y="16"/>
+        <Checkbox state="vlc.isMute" up1="vol" up2="mute" down1="vol3" down2="mute3" over1="vol2" over2="mute2" action1="vlc.mute()" action2="vlc.mute()" id="Mute" x="200" y="16" tooltiptext="Mute"/>
+        <Text text="$V%" font="notosansreg" alignment="right" color="#DFDFDF" id="VolText" x="150" y="22" width="48" help="Volume (scroll to change)"/>
+        <Button up="playlist" down="playlist3" over="playlist2" action="Player.setLayout(Main_pl)" id="Playlist" x="80" y="16" tooltiptext="Playlist"/>
+        <Button up="fullscreen" down="fullscreen3" over="fullscreen2" action="vlc.fullscreen()" id="FullscreenButton" x="114" y="16" tooltiptext="Fullscreen (needs video)"/>
+      </Panel>
+      <Image id="TopBar" y="0" width="720" height="32" image="bg-top" action="move" action2="Player.maximize()" visible="not Player.isMaximized" resize="scale" rightbottom="righttop"/>
+      <Image id="TopBarMax" y="0" width="720" height="32" image="bg-top" action="move" action2="Player.unmaximize()" visible="Player.isMaximized" resize="scale" rightbottom="righttop"/>
+      <Text text="$N" font="notosansreg" alignment="center" scrolling="none" color="#BDBDBD" id="Title" x="0" y="8" width="720" rightbottom="righttop" visible="vlc.isPlaying or vlc.hasAudio or vlc.hasVout"/>
+      <Panel id="TopRight" x="490" y="0" width="230" height="32" lefttop="righttop" rightbottom="righttop" xkeepratio="true" ykeepratio="true">
+        <Button up="cap-cog" down="cap-cog3" over="cap-cog2" action="dialogs.popup()" id="Settings" x="0" y="0" tooltiptext="Menu"/>
+        <Button up="cap-pin" down="cap-pin3" over="cap-pin2" action="vlc.onTop()" id="PinOff" x="46" y="0" visible="not vlc.isOnTop" tooltiptext="Keep on top"/>
+        <Button up="cap-pinon" down="cap-pinon3" over="cap-pinon2" action="vlc.onTop()" id="PinOn" x="46" y="0" visible="vlc.isOnTop" tooltiptext="Stop keeping on top"/>
+        <Button up="cap-min" down="cap-min3" over="cap-min2" action="vlc.minimize()" id="Mins" x="92" y="0" tooltiptext="Minimize"/>
+        <Button up="cap-max" down="cap-max3" over="cap-max2" action="Player.maximize()" id="Max" x="138" y="0" visible="not Player.isMaximized" tooltiptext="Maximize"/>
+        <Button up="cap-restore" down="cap-restore3" over="cap-restore2" action="Player.unmaximize()" id="Restore" x="138" y="0" visible="Player.isMaximized" tooltiptext="Restore Down"/>
+        <Button up="cap-close" down="cap-close3" over="cap-close2" action="vlc.quit()" id="Close" x="184" y="0" tooltiptext="Close"/>
+      </Panel>
+      <Button up="cap-open" down="cap-open3" over="cap-open2" action="dialogs.file()" id="Open" x="0" y="0" tooltiptext="Open file"/>
+      <Button up="rb-audio" down="rb-audio3" over="rb-audio2" action="dialogs.directory()" id="Rbaudio" x="46" y="0" tooltiptext="Open folder"/>
+      <Button up="rb-video" down="rb-video3" over="rb-video2" action="dialogs.net()" id="Rbvideo" x="104" y="0" tooltiptext="Open network stream"/>
+      <Button up="rb-tools" down="rb-tools3" over="rb-tools2" action="dialogs.messages()" id="Rbtools" x="168" y="0" tooltiptext="Messages"/>
+      <Button up="rb-plist" down="rb-plist3" over="rb-plist2" action="dialogs.playlist()" id="Rbplist" x="238" y="0" tooltiptext="Playlist"/>
+      <Button up="rb-prefs" down="rb-prefs3" over="rb-prefs2" action="dialogs.prefs()" id="Rbprefs" x="310" y="0" tooltiptext="Preferences"/>
+      <Button up="rb-info" down="rb-info3" over="rb-info2" action="dialogs.fileInfo()" id="Rbinfo" x="406" y="0" tooltiptext="Media information"/>
+      <Image id="BorderLeft" image="border" rightbottom="leftbottom"/>
+      <Image id="BorderRight" x="719" image="border" lefttop="righttop" rightbottom="rightbottom"/>
+      <Image id="ResizeS" x="0" y="356" width="700" height="4" image="edge" resize="scale" action="resizeS" lefttop="leftbottom" rightbottom="rightbottom" visible="not Player.isMaximized"/>
+      <Image id="ResizeE" x="714" y="296" width="6" height="48" image="edge" resize="scale" action="resizeE" lefttop="rightbottom" rightbottom="rightbottom" visible="not Player.isMaximized"/>
+      <Image id="resize_grip" x="704" y="344" image="resize16" action="resizeSE" lefttop="rightbottom" rightbottom="rightbottom" visible="not Player.isMaximized" help="resize"/>
+    </Layout>
+  </Window>
+  <Window id="VolPopup" visible="false" showif="user.volHover" attachto="Mute_fs,Mute,Mute_pl" attachx="-4" attachy="-158" dragdrop="false">
+    <Layout id="VolPopupLayout" width="40" height="152">
+      <Image id="VolPopupBg" image="bg-volpop" hover="volHover"/>
+      <Text text="$V" font="notosansreg" alignment="center" color="#DFDFDF" id="VolPopupText" x="0" y="7" width="40"/>
+      <Slider id="VolumeV" x="19" y="30" points="(1,110),(1,0)" thickness="0" value="volume" tooltiptext="Volume: $V%" up="positiongrip" down="positiongrip3" over="positiongrip2">
+        <SliderBackground id="VolumeVBg" image="bg-volv" nbhoriz="110" nbvert="1"/>
+      </Slider>
+    </Layout>
+  </Window>
+  <Window id="fullscreenController" position="South" ymargin="3%">
+    <Layout id="fswindow" width="720" height="64" maxwidth="9999" maxheight="9999">
+      <Image id="panel_fs" image="bg-fs" action="move" resize="scale" lefttop="leftbottom" rightbottom="rightbottom"/>
+      <Panel id="Bottom Left_fs" width="108" height="64" rightbottom="leftbottom" xkeepratio="true" ykeepratio="true">
+        <Checkbox state="vlc.isPlaying" up1="play" up2="pause" down1="play3" down2="pause3" over1="play2" over2="pause2" action1="vlc.play()" action2="vlc.pause()" id="play/pause_fs" x="40" y="16" xkeepratio="true" ykeepratio="true"/>
+        <Button up="back10" down="back103" over="back102" action="vlc.seek(-10)" id="seekBack_fs" x="4" y="16" tooltiptext="Back 10 seconds"/>
+        <Button up="fwd10" down="fwd103" over="fwd102" action="vlc.seek(+10)" id="seekFwd_fs" x="76" y="16" tooltiptext="Forward 10 seconds"/>
+      </Panel>
+      <Panel id="Time Slider_fs" x="115" width="418" height="64" lefttop="leftbottom" rightbottom="rightbottom" ykeepratio="true">
+        <Text text="$t" font="notosansreg" alignment="center" color="#FFFFFF" id="Current time_fs" y="22" width="56" rightbottom="leftbottom" visible="vlc.isPlaying or vlc.hasAudio or vlc.hasVout"/>
+        <Slider id="Time slider_fs" x="56" y="31" points="(0,2),(298,2)" thickness="0" value="time" tooltiptext="" up="positiongrip" down="positiongrip3" over="positiongrip2" rightbottom="rightbottom" ykeepratio="true">
+          <SliderBackground id="TimeSliderBackground_fs" image="bg-time-slider-fs" nbvert="370"/>
+        </Slider>
+        <Text text="$d" font="notosansreg" alignment="center" color="#FFFFFF" id="Total time_fs" x="358" y="22" width="56" lefttop="righttop" rightbottom="rightbottom" visible="vlc.isPlaying or vlc.hasAudio or vlc.hasVout"/>
+      </Panel>
+      <Panel id="Bottom Right_fs" x="536" width="180" height="64" lefttop="righttop" rightbottom="rightbottom" xkeepratio="true" ykeepratio="true">
+        <Image id="VolHover_fs" x="72" y="0" width="40" height="64" image="clear" resize="scale" hover="volHover"/>
+        <Checkbox state="vlc.isMute" up1="vol" up2="mute" down1="vol3" down2="mute3" over1="vol2" over2="mute2" action1="vlc.mute()" action2="vlc.mute()" id="Mute_fs" x="76" y="16"/>
+        <Button up="prev" down="prev3" over="prev2" action="playlist.previous()" id="previous_fs" x="4" y="16"/>
+        <Button up="next" down="next3" over="next2" action="playlist.next()" id="next_fs" x="40" y="16"/>
+        <Button up="restore" down="restore3" over="restore2" action="vlc.fullscreen()" id="FullscreenButton_fs" x="112" y="16"/>
+        <Button up="close" down="close3" over="close2" action="vlc.quit()" id="Close_fs" x="148" y="16"/>
+      </Panel>
+    </Layout>
+  </Window>
+
+</Theme>
