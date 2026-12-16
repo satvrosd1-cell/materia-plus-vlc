@@ -18,7 +18,7 @@ $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Files   = Join-Path $Here 'files'
 $AddOns  = Join-Path $Here 'addons'      # optional, not part of the public release
-$Version = '1.0.0'
+$Version = '1.0.1'
 
 function Say($msg, $color = 'Gray') { Write-Host $msg -ForegroundColor $color }
 
@@ -112,8 +112,9 @@ Get-ChildItem $Here -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
 $vlc = Find-Vlc
 if (-not $vlc) { throw 'VLC was not found. Install VLC 3.0 (64-bit) from videolan.org first.' }
 $exe = Join-Path $vlc 'vlc.exe'
-$ver = (Get-Item $exe).VersionInfo.ProductVersion
-if (-not ($ver -like '3.0*')) { throw "This needs VLC 3.0.x, found $ver." }
+$vi  = (Get-Item $exe).VersionInfo
+$ver = '{0}.{1}.{2}' -f $vi.FileMajorPart, $vi.FileMinorPart, $vi.FileBuildPart
+if ($vi.FileMajorPart -ne 3 -or $vi.FileMinorPart -ne 0) { throw "This needs VLC 3.0.x, found $ver." }
 if (-not (Test-Pe64 $exe)) { throw 'This needs the 64-bit VLC. Your VLC is 32-bit.' }
 Say "VLC $ver found in $vlc"
 
@@ -190,6 +191,7 @@ if (Test-Path $AddOns) {
     if (Test-Path (Join-Path $AddOns 'pauseclick')) { $want += 'pause_click' }
     if (Test-Path (Join-Path $AddOns 'autodir'))    { $want += 'luaintf{intf=auto_dir_enqueue}' }
     if (Test-Path (Join-Path $AddOns 'skipper'))    { $want += 'luaintf{intf=skipper_intf}' }
+    $extra = @($extra | Where-Object { $_ -ne 'waveformintf' })   # VLC-Waveform draws over the video: keep it off
     foreach ($w in $want) { if ($extra -notcontains $w) { $extra += $w } }
     $settings['extraintf'] = @('core', ($extra -join ':'))
     if (Test-Path (Join-Path $AddOns 'pauseclick')) {
@@ -228,10 +230,6 @@ New-ItemProperty $gpuKey -Name $exe -Value 'GpuPreference=2;' -PropertyType Stri
     settings      = $previous
     gpuPreference = $prevGpu
 } | ConvertTo-Json -Depth 4 | Set-Content -Path $state -Encoding UTF8
-
-# 5) optional: VLC-Waveform has its own installer
-$wf = Get-ChildItem (Join-Path $AddOns 'waveform') -Filter 'VLC-Waveform-Setup-*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($wf) { Say 'Starting the VLC-Waveform setup...'; Start-Process $wf.FullName -Wait }
 
 Say ''
 Say 'Done. Start VLC to use Materia+.' 'Green'

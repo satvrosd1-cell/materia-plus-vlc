@@ -1,5 +1,13 @@
 # Changes
 
+## 1.0.1 (2026-12-16)
+
+### Installer
+- Fixed the VLC version check, which rejected every VLC 3.0 because Windows reports
+  the version as "3,0,24,0"
+- No longer runs the VLC-Waveform setup, and turns VLC-Waveform off if it is already
+  enabled (it draws over the video picture)
+
 ## 1.0.0 (2026-12-16)
 
 Modified versions of the Materia skin and of VLC 3.0's skins2 module, by Materia+ contributors.
